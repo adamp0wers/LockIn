@@ -1,0 +1,83 @@
+Encounter Coordinator
+Hyjal Summit guide and boss arenas
+
+Boss notes, assignments, callouts, suggested positions and source references
+come from the supplied Hyjal Summit | Trample WoW Forever guide dated
+28 December 2026. These are static reference materials. The addon does not
+retrieve external data.
+
+Raid progress
+
+* Hyjal Summit's map ID, encounter IDs and official encounter names
+  match WoW Forever client build 1.60.1.71619.
+  https://wago.tools/db2/Map?build=1.60.1.71619
+  https://wago.tools/db2/DungeonEncounter?build=1.60.1.71619
+  Completion flags come from the running game. They are never saved
+  with a layout.
+
+Ability previews
+
+* Spell distances, target restrictions and tactical cues were checked
+  against the Forever client data, public encounter guides and hotfixes.
+  The circles and sectors use the planning diagrams' approximate scale.
+  https://wago.tools/db2/SpellEffect?build=1.60.1.71619
+  https://wago.tools/db2/SpellRadius?build=1.60.1.71619
+  https://wago.tools/db2/SpellTargetRestrictions?build=1.60.1.71619
+  https://www.wowhead.com/forever/spells
+  https://www.method.gg/wow-forever/raids/hyjal-summit
+  https://talentsforever.com/raids/hyjal-summit
+  https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1
+
+Art
+
+* In-game creature portraits use the WoW Forever client's creature display
+  records through SetPortraitTextureFromCreatureDisplayID. No portrait
+  art is distributed with the addon. The NPC and display IDs were
+  cross-checked against the Forever Dungeon Routes encounter guides.
+  https://github.com/Checkov23/ForeverDungeonRoutes/blob/27f74e296dd2c2c72550a8aa7b0b1d1288dc7a2a/ForeverDungeonRoutes/Data/Guides.lua
+  Ala'ro uses his friendly creature portrait. If that lookup fails, the
+  addon requests the client's own bear icon until the portrait is ready.
+  https://www.wowhead.com/forever/npc=250073/alaro
+
+* The 13 arena backgrounds are original low-poly planning diagrams
+  drawn for Encounter Coordinator. Landmark positions follow the supplied
+  Hyjal guide. Arena scale references Forever Dungeon Routes. These are
+  approximate diagrams for planning, without game render textures.
+  https://github.com/Checkov23/ForeverDungeonRoutes/blob/27f74e296dd2c2c72550a8aa7b0b1d1288dc7a2a/ForeverDungeonRoutes/Data/Guides.lua
+
+* Raid target icons © Blizzard Entertainment via Warcraft Wiki.
+  https://warcraft.wiki.gg/wiki/Raid_target_icon
+
+* The 98 ability entries request the client's own spell textures by ID.
+  Kathris uses her creature portrait. Fragmented Souls is a text-only
+  NPC reference. No spell textures are bundled with the addon.
+  https://www.wowhead.com/forever/spells
+
+* Tank, Healer and DPS use Blizzard's Looking for Group role icons
+  when available. Fallback medallions follow the supplied role reference.
+  https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle
+
+* Minimap choices 01–20 were made with OpenAI image generation for
+  Encounter Coordinator. Choices 21–30 are original vector drawings.
+  The editing tools, ten audience reactions, ground effect masks and
+  tactical symbols are original project artwork.
+  None is used as an ability icon.
+
+Encounter references listed in the supplied guide
+
+* Blizzard hotfixes
+  https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1
+* Icy Veins
+  https://www.icy-veins.com/wow-forever/news/wow-forever-players-catch-a-problem-with-blizzards-latest-raid-nerfs/
+* ForG
+  https://forg.gg/en/forever/raids/hyjal-summit
+* Method
+  https://www.method.gg/wow-forever/raids
+* Bulwark Guides
+  https://bulwarkguides.com/wow-forever/raids/hyjal-summit-guide/
+* WoW Campfire
+  https://wowcampfire.com/guides/raid-hyjal-summit
+* ByteTavern
+  https://bytetavern.com/wow-forever-hyjal-summit-raid-guide/
+* PullPlan
+  https://pullplan.net/hyjal-summit/gharalis.html
