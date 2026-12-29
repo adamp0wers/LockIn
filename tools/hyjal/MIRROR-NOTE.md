@@ -1,0 +1,1 @@
+The local `source/` mirror is not included in this repository. It contains reference illustrations kept for private comparison. The Hyjal importer requires that mirror; the addon source and generated assets are in `EncounterCoordinator/`.
