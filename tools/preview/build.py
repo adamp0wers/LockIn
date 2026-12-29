@@ -47,9 +47,9 @@ def read(path):
 
 
 def release_path():
-    toc = "EncounterCoordinator/EncounterCoordinator.toc"
+    toc = "LockIn/LockIn.toc"
     version = re.search(r"^## Version: ([\d.]+)$", read(ROOT / toc), re.MULTILINE)[1]
-    return DIST / f"EncounterCoordinator-{version}-Forever.zip"
+    return DIST / f"LockIn-{version}-Forever.zip"
 
 
 def art_files():
@@ -93,7 +93,7 @@ def media(path):
     mime = {".jpg": "jpeg", ".png": "png", ".webp": "webp"}
     with ZipFile(path) as z:
         for name in z.namelist():
-            match = re.fullmatch(r"EncounterCoordinator/Media/([A-Za-z]+/[\w-]+)\.tga", name)
+            match = re.fullmatch(r"LockIn/Media/([A-Za-z]+/[\w-]+)\.tga", name)
             if not match:
                 continue
             key = match[1]
@@ -124,10 +124,10 @@ def simulation(path=None):
     files = []
     with ZipFile(path) as z:
         for name in z.namelist():
-            if name == "EncounterCoordinator/Bindings.xml" or re.fullmatch(
-                    r"EncounterCoordinator/Media/(Credits\.txt|[A-Za-z]+/[\w-]+\.tga)", name):
+            if name == "LockIn/Bindings.xml" or re.fullmatch(
+                    r"LockIn/Media/(Credits\.txt|[A-Za-z]+/[\w-]+\.tga)", name):
                 continue
-            if not re.fullmatch(r"EncounterCoordinator/[A-Za-z_]+\.(lua|toc)", name):
+            if not re.fullmatch(r"LockIn/[A-Za-z_]+\.(lua|toc)", name):
                 raise ValueError(f"Unexpected file {name}")
             source = z.read(name).decode()
             if source != read(ROOT / name):
@@ -164,8 +164,8 @@ def main():
     path = release_path()
     html = assemble(path, runtime()).encode("utf-8")
     versioned = DIST / path.name.replace("-Forever.zip", "-preview.html")
-    for dest in (versioned, DIST / "EncounterCoordinator-preview.html", DIST / "EncounterCoordinator-arena-preview.html",
-                 DIST / "EncounterCoordinator-pickers.html"):
+    for dest in (versioned, DIST / "LockIn-preview.html", DIST / "LockIn-arena-preview.html",
+                 DIST / "LockIn-pickers.html"):
         dest.write_bytes(html)
         print(f"Built {dest} ({dest.stat().st_size:,} bytes)")
 

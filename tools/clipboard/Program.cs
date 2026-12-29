@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace EncounterCoordinator.ClipboardTools
+namespace LockIn.ClipboardTools
 {
     internal static class Program
     {
@@ -17,7 +17,7 @@ namespace EncounterCoordinator.ClipboardTools
         {
             bool first;
             using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset,
-                @"Local\EncounterCoordinator.MapClipboard.Open", out first))
+                @"Local\LockIn.MapClipboard.Open", out first))
             {
                 if (!first) { wake.Set(); return; }
                 SetProcessDPIAware();
@@ -43,7 +43,7 @@ namespace EncounterCoordinator.ClipboardTools
         static readonly Color Line = Color.FromArgb(51, 57, 69);
         readonly Label state, path, message, lastCopy;
         readonly Button pause;
-        readonly Icon star;
+        readonly Icon launcherIcon;
         NotifyIcon tray;
         ContextMenuStrip menu;
         MapWatcher watcher;
@@ -57,7 +57,7 @@ namespace EncounterCoordinator.ClipboardTools
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "Encounter Coordinator";
+            Text = "Lock In!";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -65,8 +65,8 @@ namespace EncounterCoordinator.ClipboardTools
             Font = new Font("Segoe UI", 10);
             ForeColor = Light;
             BackColor = Color.FromArgb(18, 21, 28);
-            star = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            if (star != null) Icon = star;
+            launcherIcon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            if (launcherIcon != null) Icon = launcherIcon;
             var emblem = new Panel { Bounds = new Rectangle(22, 18, 36, 36) };
             emblem.Paint += delegate(object sender, PaintEventArgs e) { e.Graphics.DrawIcon(Icon, emblem.ClientRectangle); };
             Controls.Add(emblem);
@@ -74,7 +74,7 @@ namespace EncounterCoordinator.ClipboardTools
             state = Caption("", 410, 20, 126, 30, Light);
             state.Font = new Font(Font, FontStyle.Bold);
             state.TextAlign = ContentAlignment.MiddleCenter;
-            Caption("Only new screenshots marked by Encounter Coordinator are copied.", 20, 58, 516, 24, Muted);
+            Caption("Copies new map screenshots from Lock In!", 20, 58, 516, 24, Muted);
             Divider(96);
             Caption("WoW Screenshots folder", 20, 108, 516, 24, Light).Font = new Font(Font, FontStyle.Bold);
             path = Caption("No folder selected", 22, 140, 366, 36, Muted);
@@ -147,7 +147,10 @@ namespace EncounterCoordinator.ClipboardTools
                 throw new IOException();
             DriveType type = new DriveInfo(Path.GetPathRoot(local)).DriveType;
             if (type != DriveType.Fixed && type != DriveType.Removable) throw new IOException();
-            var file = new FileInfo(Path.Combine(local, "EncounterCoordinator", "map-folder.txt"));
+            var file = new FileInfo(Path.Combine(local, "LockIn", "map-folder.txt"));
+            // Reuse the previous screenshot selection until the user saves a new one.
+            if (!create && !file.Exists)
+                file = new FileInfo(Path.Combine(local, "EncounterCoordinator", "map-folder.txt"));
             var dir = file.Directory;
             if (create) dir.Create();
             if ((dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0) ||
@@ -308,7 +311,7 @@ namespace EncounterCoordinator.ClipboardTools
                 Stop();
                 if (tray != null) { tray.Visible = false; tray.Dispose(); }
                 if (menu != null) menu.Dispose();
-                if (star != null) star.Dispose();
+                if (launcherIcon != null) launcherIcon.Dispose();
             }
             base.Dispose(disposing);
         }

@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const sharp = require("sharp");
-const output = path.resolve(__dirname, "../../EncounterCoordinator/Media/UI");
+const output = path.resolve(__dirname, "../../LockIn/Media/UI");
 
 const ink = "#0b1016", link = "#afcde3", selected = "#ffe0a4", gold = "#eac07e";
 const shapes = new Map();
@@ -423,6 +423,14 @@ const compassParts = [
     stroke("M-30.2 -4.4L-27.9 4.4 -25 -3.1 -22.1 4.4 -19.8 -4.4", compassIvory, 1.95),
 ];
 sprite("Compass", "-36 -36 72 72", compassParts.join(""), 128);
+// Only the historical navigation comparison uses a south-up floor.
+// Rotate the rose, then move the four upright letters to their new positions.
+function southCompass() {
+    const body = '<g transform="rotate(180)">' + compassParts.slice(0,-4).join("") + '</g>' +
+        compassParts.slice(-4).map((letter,i) =>
+            '<g transform="translate(' + ["0 51","-50 0","0 -51","50 0"][i] + ')">' + letter + '</g>').join("");
+    return render({width:128,height:128,viewBox:"-36 -36 72 72",body});
+}
 const guideBox = "0 0 20 20";
 
 // Neutral pin used for saved baselines.
@@ -526,7 +534,7 @@ async function main() {
     }
     console.log((checking ? "Verified " : "Built ") + shapes.size + " UI sprites.");
 }
-module.exports={tga};
+module.exports={tga,southCompass};
 if (require.main === module) main().catch(error => {
     console.error(error);
     process.exitCode = 1;

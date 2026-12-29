@@ -7,7 +7,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const sharp = require("sharp");
 const {tga} = require("./build.cjs");
-const out = path.resolve(__dirname, "../../EncounterCoordinator/Media/UI");
+const out = path.resolve(__dirname, "../../LockIn/Media/UI");
 const size = 64;
 const ink = "#271524", dark = "#391a1b";
 const fill = (d, paint, edge = "none", width = 0) =>

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Encounter Coordinator · Arena comparison</title>
+<title>Lock In! · Arena comparison</title>
 <style>
 :root{color-scheme:dark;--gold:#ffdb8f;--rim:#333844;--w:clamp(240px,21vw,292px);font:15px/1.4 'Segoe UI',sans-serif;color:#ececec;background:#090a0d}
 *{box-sizing:border-box}
@@ -39,7 +39,7 @@ select{display:none;width:100%}
   h1{display:none}.switch{width:100%}.switch button{flex:1;padding:.4rem .3rem}header{font-size:14px}
 }
 </style>
-<header><strong>Arena comparison</strong><a href="EncounterCoordinator-arena-preview.html">Open raid board ↗</a></header>
+<header><strong>Arena comparison</strong><a href="LockIn-arena-preview.html">Open raid board ↗</a></header>
 <main>
 <nav aria-label="Encounters"></nav>
 <section><div class="detail">
@@ -69,7 +69,7 @@ function reveal(v){
 function choose(i){
     current=(i+rows.length)%rows.length;
     const row=rows[current],[x,y,w]=row.crop;
-    q("header a").href="EncounterCoordinator-arena-preview.html#boss="+(current+1);
+    q("header a").href="LockIn-arena-preview.html#boss="+(current+1);
     const number=document.createElement("small");number.textContent=row.id;
     q("h1").replaceChildren(number,row.name);
     select.value=String(current);

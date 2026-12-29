@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="EC_OPEN" header="LOCKIN" category="ADDONS">
+        LockIn_Toggle()
+    </Binding>
+    <Binding name="EC_MAP" category="ADDONS">
+        LockIn_OpenMap()
+    </Binding>
+</Bindings>

@@ -3,9 +3,9 @@ local K,UI=EC.Kit,EC.UI
 local Launcher={}
 EC.Launcher=Launcher
 
-local TITLE="Encounter Coordinator"
+local TITLE="Lock In!"
 local DEFAULT_ANGLE=215
-local ICON_SIZE,ICON_COUNT,DEFAULT_ICON=34,30,23
+local ICON_SIZE,ICON_COUNT,DEFAULT_ICON=34,36,31
 local PANEL_W,PANEL_H=536,494
 
 -- Keep the default separate from an explicit saved choice.
@@ -32,16 +32,16 @@ local function applyIcon(texture,id)
 end
 
 -- Bindings.xml and Blizzard's AddOn Compartment resolve these names globally.
-BINDING_HEADER_ENCOUNTERCOORDINATOR=TITLE
-BINDING_NAME_EC_OPEN="Toggle Encounter Coordinator"
+BINDING_HEADER_LOCKIN=TITLE
+BINDING_NAME_EC_OPEN="Toggle Lock In!"
 BINDING_NAME_EC_MAP="Open encounter map"
 
 local function command(text)
     if EC.App.db then EC.App:command(text) end
 end
-function EncounterCoordinator_Toggle() command("") end
-function EncounterCoordinator_OpenMap() command("map") end
-function EncounterCoordinator_Compartment(_,button)
+function LockIn_Toggle() command("") end
+function LockIn_OpenMap() command("map") end
+function LockIn_Compartment(_,button)
     command(button=="RightButton" and "settings" or "")
 end
 
@@ -64,8 +64,8 @@ local function leave(owner)
     local tip=GameTooltip
     if tip and tip.Hide and (not tip.IsOwned or tip:IsOwned(owner)) then tip:Hide() end
 end
-function EncounterCoordinator_CompartmentEnter(_,owner) tooltip(owner,false) end
-function EncounterCoordinator_CompartmentLeave(_,owner) leave(owner) end
+function LockIn_CompartmentEnter(_,owner) tooltip(owner,false) end
+function LockIn_CompartmentLeave(_,owner) leave(owner) end
 
 local function position(state)
     local button,map=state.button,state.map
@@ -91,7 +91,7 @@ end
 
 local function installButton(state,map)
     local db=state.app.db
-    local button=CreateFrame("Button","EncounterCoordinatorMinimapButton",map)
+    local button=CreateFrame("Button","LockInMinimapButton",map)
     state.map,state.button=map,button
     button:SetSize(ICON_SIZE,ICON_SIZE)
     button:SetFrameStrata("MEDIUM")
@@ -129,7 +129,7 @@ local function installButton(state,map)
     button:SetScript("OnClick",function(b,key)
         if b.dragged then b.dragged=nil return end
         leave(b)
-        EncounterCoordinator_Compartment(nil,key)
+        LockIn_Compartment(nil,key)
     end)
     button:SetScript("OnEnter",function(b)
         b.icon:SetAlpha(1)
@@ -184,7 +184,7 @@ local function buildChoices(panel,body,app)
     panel.iconValue=K.font(body,134,114,126,24,"",14,"f3cc82","LEFT","bold")
     panel.iconChoices={}
     for i=1,ICON_COUNT do
-        local x,y=28+(i-1)%10*49,141+math.floor((i-1)/10)*42
+        local x,y=22+(i-1)%12*41,141+math.floor((i-1)/12)*42
         local b=UI.child(body,x,y,40,40,"Button")
         b.ecName=string.format("Minimap icon %02d",i)
         b.icon=K.art(b,3,3,ICON_SIZE,ICON_SIZE,iconPath(i))
@@ -213,7 +213,7 @@ end
 local function makePanel(state,standalone)
     local app=state.app
     local db=app.db
-    local name=standalone and "EncounterCoordinatorOptions" or "EncounterCoordinatorSettings"
+    local name=standalone and "LockInOptions" or "LockInSettings"
     local panel=CreateFrame("Frame",name,UIParent)
     panel:Hide()
     panel.name=TITLE
@@ -273,7 +273,7 @@ local function makePanel(state,standalone)
         refreshPanels(state)
     end,14,nil,"LEFT")
     rule(449)
-    panel.status=K.link(body,24,454,288,28,"Print status in chat    /ecoord status",function()
+    panel.status=K.link(body,24,454,288,28,"Print status in chat    /lockin status",function()
         app:command("status")
     end,14,nil,"LEFT")
     K.font(body,340,454,172,28,"v"..app.version,13,"8c99a5","RIGHT")
@@ -362,7 +362,7 @@ local function options(state)
         if ok and opened~=false then return end
     end
     if not state.map and not state.panel then
-        print("Encounter Coordinator settings require the game client. Use /ecoord status for diagnostics.")
+        print("Lock In! settings require the game client. Use /lockin status for diagnostics.")
         return
     end
     state.fallback=state.fallback or makePanel(state,true)
@@ -377,7 +377,7 @@ function Launcher.command(app,cmd,args)
         if value=="reset" then resetButton(state)
         elseif value=="" then app.db.showMinimap=not app.db.showMinimap
         elseif value=="show" or value=="hide" then app.db.showMinimap=value=="show"
-        else print("Use /ecoord minimap show, hide or reset.") return true end
+        else print("Use /lockin minimap show, hide or reset.") return true end
         updateButton(state)
         refreshPanels(state)
     else

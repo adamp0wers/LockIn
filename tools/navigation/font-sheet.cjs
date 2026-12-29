@@ -4,7 +4,7 @@
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
-const base=path.resolve(__dirname,"../../dist/EncounterCoordinator-fonts");
+const base=path.resolve(__dirname,"../../dist/LockIn-fonts");
 
 async function main(){
     const browser=await chromium.launch({

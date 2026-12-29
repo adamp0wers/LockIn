@@ -55,7 +55,7 @@ async function verify(browser) {
             p.downloads.push({name:e.target.download,png:e.target.href.startsWith("data:image/png;base64,")});
         },true);
     });
-    const file = process.env.EC_PREVIEW || path.resolve(__dirname,"../dist/EncounterCoordinator-preview.html");
+    const file = process.env.EC_PREVIEW || path.resolve(__dirname,"../dist/LockIn-preview.html");
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(()=>window.ecPreviewReady);
     assert.deepEqual(errors,[]);

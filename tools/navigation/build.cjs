@@ -8,7 +8,7 @@ const sharp = require("sharp");
 const {strict: assert} = require("node:assert");
 const root = path.resolve(__dirname, "../..");
 const source = path.join(root,"tools/hyjal/source");
-const media = path.join(root,"EncounterCoordinator/Media");
+const media = path.join(root,"LockIn/Media");
 const read = file => fs.readFileSync(file,"utf8");
 const data = name => JSON.parse(read(path.join(source,name + ".json")));
 const index = data("asset-index");
@@ -39,6 +39,12 @@ function original(file) {
 }
 
 async function texture(key) {
+    if (key==="CompassSouth") {
+        const pixels=await require("../hyjal_art/build.cjs").southCompass();
+        const png=await sharp(pixels,{raw:{width:128,height:128,channels:4}}).png().toBuffer();
+        return "data:image/png;base64,"+png.toString("base64");
+    }
+    if (key==="Minimap") key="Choice31";
     const src = fs.readFileSync(path.join(media,"UI",key+".tga"));
     const width=src.readUInt16LE(12),height=src.readUInt16LE(14);
     assert(src[2]===2 && src[16]===32 && src[17]===8);
@@ -99,10 +105,10 @@ async function main() {
         .replace("/*STYLE*/",()=>part("navigation.css")+"\n"+part("variants.css"))
         .replace("/*ASSETS*/",()=>JSON.stringify(assets).replaceAll("<","\\u003c"))
         .replace("/*SCRIPT*/",()=>scripts);
-    const dest=path.join(root,"dist","EncounterCoordinator-navigation.html");
+    const dest=path.join(root,"dist","LockIn-navigation.html");
     fs.mkdirSync(path.dirname(dest),{recursive:true});
     fs.writeFileSync(dest,html);
-    fs.writeFileSync(path.join(root,"dist","EncounterCoordinator-fonts.html"),html
+    fs.writeFileSync(path.join(root,"dist","LockIn-fonts.html"),html
         .replace('data-preview="layouts"','data-preview="fonts"')
         .replace("Navigation layouts","Pinned briefing fonts")
         .replace("Navigation layout","Font selection"));

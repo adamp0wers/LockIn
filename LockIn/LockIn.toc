@@ -1,12 +1,13 @@
 ## Interface: 16001
-## Title: Encounter Coordinator
-## Notes: Hyjal Summit briefings, boss maps and live positioning for parties and raids.
-## Version: 0.5.2
-## IconTexture: Interface\AddOns\EncounterCoordinator\Media\UI\Choice23.tga
-## AddonCompartmentFunc: EncounterCoordinator_Compartment
-## AddonCompartmentFuncOnEnter: EncounterCoordinator_CompartmentEnter
-## AddonCompartmentFuncOnLeave: EncounterCoordinator_CompartmentLeave
-## SavedVariablesPerCharacter: EncounterCoordinatorDB
+## Title: Lock In!
+## Notes: Share Hyjal Summit maps, assignments and ready checks before a pull. Open with /lockin.
+## X-Curse-Project-ID: 1917139
+## Version: 0.5.3
+## IconTexture: Interface\AddOns\LockIn\Media\UI\Choice31.tga
+## AddonCompartmentFunc: LockIn_Compartment
+## AddonCompartmentFuncOnEnter: LockIn_CompartmentEnter
+## AddonCompartmentFuncOnLeave: LockIn_CompartmentLeave
+## SavedVariablesPerCharacter: LockInDB
 
 Hyjal.lua
 PortraitData.lua

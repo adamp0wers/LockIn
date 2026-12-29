@@ -1,6 +1,6 @@
 return function(World,test,eq)
-    local canvas=(EC_ROOT or "EncounterCoordinator").."/Canvas.lua"
-    local localFile="Interface\\AddOns\\EncounterCoordinator\\Media\\Fonts\\segoeui.ttf"
+    local canvas=(EC_ROOT or "LockIn").."/Canvas.lua"
+    local localFile="Interface\\AddOns\\LockIn\\Media\\Fonts\\segoeui.ttf"
     local gameFile="Fonts\\LocalizedGameFont.ttf"
 
     local function check(c,enabled,locale,result,expected,attempts)
@@ -29,7 +29,7 @@ return function(World,test,eq)
             return label
         end
         local addon={Board=c.EC.Board,useSegoeUI=enabled}
-        setfenv(assert(loadfile(canvas)),env)("EncounterCoordinator",addon)
+        setfenv(assert(loadfile(canvas)),env)("LockIn",addon)
         parent.CreateFontString=create
         local ui=addon.UI
         eq(calls,attempts,"font load attempts")

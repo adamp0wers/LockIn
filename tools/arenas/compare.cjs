@@ -16,7 +16,7 @@ const rows=plans.map((plan,i)=>{
 assert.equal(rows.length,13);
 const template=fs.readFileSync(path.join(__dirname,"compare.html"),"utf8");
 const page=template.replace("/*ARENAS*/",JSON.stringify(rows).replaceAll("<","\\u003c"));
-const dest=path.join(ROOT,"dist/EncounterCoordinator-arenas.html");
+const dest=path.join(ROOT,"dist/LockIn-arenas.html");
 if(process.argv.includes("--check"))assert.equal(fs.readFileSync(dest,"utf8"),page,"Rebuild the comparison");
 else fs.writeFileSync(dest,page);
 console.log("13 private map comparisons, identical framing for both layers.");

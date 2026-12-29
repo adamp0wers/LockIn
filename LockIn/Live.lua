@@ -110,7 +110,7 @@ function Live:setLocked(locked)
 end
 
 function Live:transmit(packet)
-    assert(#packet <= W.PACKET, "Encounter Coordinator packet size")
+    assert(#packet <= W.PACKET, "Lock In! packet size")
     local result = self.send(packet)
     if result == "ok" then
         self.credit = self.credit-1

@@ -13,7 +13,7 @@ async function verify(browser) {
     page.on("console",m=>{if(m.type()==="error") errors.push(m.text());});
     page.on("request",r=>{if(!/^(file|data|blob):/.test(r.url())) errors.push(r.url());});
     await page.context().setOffline(true);
-    const file = process.env.EC_PREVIEW || path.resolve(__dirname,"../dist/EncounterCoordinator-preview.html");
+    const file = process.env.EC_PREVIEW || path.resolve(__dirname,"../dist/LockIn-preview.html");
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(()=>window.ecPreviewReady);
     await page.locator("button[data-view=both]").click();

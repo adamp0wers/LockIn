@@ -21,7 +21,7 @@ async function verify(browser){
     page.on("console",m=>{if(["warning","error"].includes(m.type()))errors.push(m.text());});
     page.on("request",r=>{if(!/^(file|data|blob|about):/.test(r.url()))errors.push(r.url());});
     await page.context().setOffline(true);
-    const file=process.env.EC_PREVIEW||path.resolve(__dirname,"../dist/EncounterCoordinator-preview.html");
+    const file=process.env.EC_PREVIEW||path.resolve(__dirname,"../dist/LockIn-preview.html");
     const mouse=page.mouse;
     const field=(id=1)=>page.locator((id===1?"#leader":"#viewer")+' input[aria-label="Search encounters"]');
     const widgets=(id=1)=>page.evaluate(i=>window.ecPreviewWidgets(i),id);

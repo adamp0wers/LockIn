@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Minimap @@PAGE@@ · Encounter Coordinator</title>
+<title>Lock In! · Minimap icons</title>
 <style>
 :root{color-scheme:dark;--gold:#f4d191;--line:#332f33;--ink:#f4ebdb;font:15px/1.35 "Segoe UI",sans-serif;background:#070609;color:var(--ink)}
 *{box-sizing:border-box}body{margin:0}button,a,input{font:inherit;color:inherit;cursor:pointer}
@@ -64,26 +64,28 @@ nav a[aria-current]{background:#332719;border-color:#644727;color:var(--gold)}
   .arrows #choices button{font-size:13px}
 }
 @media(max-width:680px){
-  header{display:grid;grid-template-columns:1fr auto;align-items:center}
+  header{display:grid;grid-template-columns:1fr;justify-items:center;align-items:center}header nav{margin:0}header .sizes{width:100%}
   header .sizes{grid-column:1/-1}nav a{font-size:12px;padding:5px 8px}header h1{font-size:18px}
   .arrows aside{margin-top:0}.arrows .legend,.arrows #choices button{grid-template-columns:25px minmax(75px,1.8fr) 1fr 1fr 1fr minmax(50px,1fr)}
 }
 </style></head>
 <body class="@@PAGE@@"><main>
-<header><h1>Minimap icons</h1><nav aria-label="Icon set"><a id="arrows" href="EncounterCoordinator-arrows.html">Arrows</a><a id="icons" href="EncounterCoordinator-icons.html">Originals</a></nav><div class="sizes" role="group" aria-label="Display size"></div></header>
+<header><h1>Minimap icons</h1><nav aria-label="Icon set"><a id="focus" href="LockIn-focus.html">Lock In!</a><a id="arrows" href="LockIn-arrows.html">Arrows</a><a id="icons" href="LockIn-icons.html">Originals</a></nav><div class="sizes" role="group" aria-label="Display size"></div></header>
 <div class="wrap"><div><div class="legend"><span>#</span><span>Icon</span><span>16 px</span><span>24 px</span><span>34 px</span><span>48 px</span></div><section id="choices" aria-label="Icon choices"></section></div><aside>
 <div class="chosen" aria-live="polite"><img alt=""><div><div id="number"></div><h2></h2></div></div>
 <div class="circle" role="group" aria-label="Minimap comparison"><b>N</b><span>+</span><span>−</span><img class="solo" alt=""><div class="ring"></div></div>
 <div class="sizes modes" role="group" aria-label="Minimap view"><button id="one">Selected</button><button id="all">All 20</button></div>
 <div class="sample" aria-label="Size comparison"></div>
-<a id="open" href="EncounterCoordinator-@@VERSION@@-preview.html">Try in addon preview</a>
-</aside></div><footer><span>Encounter Coordinator</span><span>Settings → Minimap icon</span></footer>
+<a id="open" href="LockIn-@@VERSION@@-preview.html">Try in addon preview</a>
+</aside></div><footer><span>Lock In!</span><span>Settings → Minimap icon</span></footer>
 </main><script>
 const items=/*ICON_DATA*/,sizes=[16,20,24,28,34,48];
 const q=s=>document.querySelector(s);
-const arrows=document.body.classList.contains("arrows"),limit=arrows?34:24;
+const focus=document.body.classList.contains("focus");
+if(focus)document.body.classList.add("arrows");
+const arrows=document.body.classList.contains("arrows"),limit=focus?48:arrows?34:24;
 q("#@@PAGE@@").setAttribute("aria-current","page");
-let selected=items.find(i=>i.num===Number(location.hash.slice(1)))?.num||(arrows?23:1);
+let selected=items.find(i=>i.num===Number(location.hash.slice(1)))?.num||(focus?31:arrows?23:1);
 let compare=true,px=16;
 function view(){
     const all=compare&&px<=limit;
@@ -108,7 +110,7 @@ function choose(n){
     for(const b of document.querySelectorAll("#choices button,.ring button"))b.setAttribute("aria-pressed",String(Number(b.value)===n));
     q(".chosen img").src=q(".solo").src=item.src;
     q("h2").textContent=item.name;q("#number").textContent="Icon "+item.number;
-    q("#open").href="EncounterCoordinator-@@VERSION@@-preview.html#icon="+item.number;
+    q("#open").href="LockIn-@@VERSION@@-preview.html#icon="+item.number;
     for(const img of q(".sample").querySelectorAll("img"))img.src=item.src;
     if(Number(location.hash.slice(1))!==n)history.replaceState(null,"","#"+item.number);
 }
@@ -145,5 +147,5 @@ q("#choices").onkeydown=e=>{
     }
 };
 window.addEventListener("hashchange",()=>choose(Number(location.hash.slice(1))));
-size(16);choose(selected);
+size(focus?34:16);choose(selected);
 </script></body></html>

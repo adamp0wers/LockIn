@@ -1,5 +1,5 @@
 {
-  "name": "encounter-coordinator-hyjal-tools",
+  "name": "lock-in-hyjal-tools",
   "private": true,
   "scripts": {
     "generate": "node import.cjs",

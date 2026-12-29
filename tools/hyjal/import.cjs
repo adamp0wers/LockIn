@@ -11,7 +11,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const sharp = require("sharp");
 
-const addon = path.resolve(__dirname, "../../EncounterCoordinator");
+const addon = path.resolve(__dirname, "../../LockIn");
 const source = path.join(__dirname, "source");
 const json = ["encounters", "roomPlans", "spellIndex", "asset-index"];
 const marks = ["Star", "Circle", "Diamond", "Triangle", "Moon", "Square", "Cross", "Skull"];

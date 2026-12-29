@@ -3,7 +3,7 @@
 "use strict";
 const path=require("node:path"),fs=require("node:fs"),assert=require("node:assert/strict");
 const portraits=require("./source/portraits.json"),plans=require("../hyjal/source/roomPlans.json");
-const dest=path.resolve(__dirname,"../../EncounterCoordinator/PortraitData.lua");
+const dest=path.resolve(__dirname,"../../LockIn/PortraitData.lua");
 function lua(v) {
     if(Array.isArray(v))return "{"+v.map(lua).join(",")+"}";
     if(typeof v==="object")return "{"+Object.entries(v).map(([key,value])=>key+"="+lua(value)).join(", ")+"}";

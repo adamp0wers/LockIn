@@ -1,5 +1,5 @@
 "use strict";
-// Package the addon's existing star artwork as a Windows icon.
+// Package the addon's default minimap artwork as a Windows icon.
 // Small DIBs are readable by the .NET Framework compiler and shell at every
 // common tray scaling. Explorer can use the large PNG for its tile view.
 const fs = require("node:fs");
@@ -32,8 +32,8 @@ function dib(rgba, side) {
 }
 
 async function build(output) {
-    assert(output, "Usage: node tools/clipboard/icon.cjs <StarGuide.ico>");
-    const source = sharp(path.resolve(__dirname, "../../dist/EncounterCoordinator-400.png"));
+    assert(output, "Usage: node tools/clipboard/icon.cjs <LockIn.ico>");
+    const source = sharp(path.resolve(__dirname, "../../dist/LockIn-400.png"));
     const meta = await source.metadata();
     assert.deepEqual([meta.width, meta.height, meta.hasAlpha], [400, 400, true]);
 

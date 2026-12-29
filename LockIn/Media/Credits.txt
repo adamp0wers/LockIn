@@ -1,4 +1,4 @@
-Encounter Coordinator
+Lock In!
 Hyjal Summit guide and boss arenas
 
 Boss notes, assignments, callouts, suggested positions and source references
@@ -40,7 +40,7 @@ Art
   https://www.wowhead.com/forever/npc=250073/alaro
 
 * The 13 arena backgrounds are original low-poly planning diagrams
-  drawn for Encounter Coordinator. Landmark positions follow the supplied
+  drawn for Lock In! Landmark positions follow the supplied
   Hyjal guide. Arena scale references Forever Dungeon Routes. These are
   approximate diagrams for planning, without game render textures.
   https://github.com/Checkov23/ForeverDungeonRoutes/blob/27f74e296dd2c2c72550a8aa7b0b1d1288dc7a2a/ForeverDungeonRoutes/Data/Guides.lua
@@ -58,7 +58,8 @@ Art
   https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle
 
 * Minimap choices 01–20 were made with OpenAI image generation for
-  Encounter Coordinator. Choices 21–30 are original vector drawings.
+  Lock In! Choices 21–36 are original vector drawings.
+  The Lock In! launcher and project icon use choice 31.
   The editing tools, ten audience reactions, ground effect masks and
   tactical symbols are original project artwork.
   None is used as an ability icon.

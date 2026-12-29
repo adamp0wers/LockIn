@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://hyjal.cc https://www.method.gg; connect-src 'none'; base-uri 'none'; object-src 'none'">
-<title>Encounter Coordinator · Preview</title>
+<title>Lock In! · Preview</title>
 <style>
 :root{color-scheme:dark;--base:#08090b;--bar:#030405;--line:#292c32;--ink:#f0e8d7;--body:#d5dbe0;--muted:#a4b0b9;--link:#afcde3;--gold:#eac07e}
 *{box-sizing:border-box}
@@ -124,7 +124,7 @@ dialog p{display:flex;justify-content:space-between;align-items:center;gap:15px;
 </head>
 <body>
 <header>
-<h1>Encounter Coordinator local preview</h1>
+<h1>Lock In! local preview</h1>
 <div class="bar" inert>
 <div class="launcher">
 <button id="minimap" data-tip="Toggle addon · Right-click for settings" aria-label="Simulated minimap button, toggle the active addon window. Right-click for settings."><canvas width="80" height="80"></canvas></button>
@@ -419,7 +419,7 @@ window.ecChat=function(client,message){
     }
     const heading=document.createElement("strong");
     heading.textContent="Simulated chat";
-    v.chat.replaceChildren(heading,plain(message).replace(/^Encounter Coordinator  /gm,""));
+    v.chat.replaceChildren(heading,plain(message).replace(/^Lock In!  /gm,""));
     v.chat.hidden=false;
 };
 const anchorPoint=(name,w,h)=>[name.includes("LEFT")?0:name.includes("RIGHT")?w:w/2,
@@ -989,7 +989,7 @@ async function initialize(){
             action("visit",leader.id,0,0,cleared);
         }
         const icon=Number(options.get("icon")),boss=Number(options.get("boss"));
-        if(Number.isInteger(icon)&&icon>=1&&icon<=30)action("icon",active.id,icon);
+        if(Number.isInteger(icon)&&icon>=1&&icon<=36)action("icon",active.id,icon);
         if(Number.isInteger(boss)&&boss>=1&&boss<=13)action("openBoss",leader.id,boss);
         const picker=options.get("picker");
         if(["gallery","list","spotlight"].includes(picker))dispatch("picker",leader.id,0,0,picker);

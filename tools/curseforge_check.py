@@ -9,7 +9,7 @@ from zipfile import ZipFile
 sys.dont_write_bytecode = True
 import build
 
-TITLE = "Encounter Coordinator"
+TITLE = "Lock In!"
 NAME = build.NAME
 
 
@@ -35,10 +35,10 @@ def check(archive, avatar):
         fields = dict(re.findall(r"^## (.+?): (.+)$", toc, re.MULTILINE))
         require(fields.get("Title") == TITLE and fields.get("Interface") == "16001",
                 "Check the project title and Forever interface")
-        require(fields.get("SavedVariablesPerCharacter") == "EncounterCoordinatorDB",
+        require(fields.get("SavedVariablesPerCharacter") == "LockInDB",
                 "Character settings key changed")
         art = fields["IconTexture"].replace("\\", "/").removeprefix("Interface/AddOns/")
-        require(art == NAME + "/Media/UI/Choice23.tga" and art in entries, "Incorrect launcher artwork")
+        require(art == NAME + "/Media/UI/Choice31.tga" and art in entries, "Incorrect launcher artwork")
         require(package.read(NAME + "/FontConfig.lua").decode().strip().endswith("EC.useSegoeUI=false"),
                 "Release must use the standard game font configuration")
         require(package.read(NAME + "/Media/Credits.txt").startswith(TITLE.encode()),

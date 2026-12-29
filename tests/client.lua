@@ -208,8 +208,8 @@ end
 
 local function readToc()
     local files={}
-    local root=(EC_ROOT or "EncounterCoordinator").."/"
-    for name in io.lines(root.."EncounterCoordinator.toc") do
+    local root=(EC_ROOT or "LockIn").."/"
+    for name in io.lines(root.."LockIn.toc") do
         local file=name:match("^([%w_]+%.lua)%s*$")
         if file then files[#files+1]=root..file end
     end
@@ -235,7 +235,7 @@ function World.new(n,mode)
     return w
 end
 
-function World:add(id,db,screen)
+function World:add(id,db,screen,legacy)
     local c=setmetatable({
         w=self,id=id,drivers={},widgets={},budget=10,budgetAt=self.now,log={},
         screenW=screen and screen[1] or 1366,screenH=screen and screen[2] or 768,
@@ -247,7 +247,11 @@ function World:add(id,db,screen)
         if type(v)=="function" or k=="table" or k=="math" or k=="string" then e[k]=v end
     end
     e._G=e
-    e.EncounterCoordinatorDB=db
+    e.LockInDB=db
+    if legacy then
+        e.EncounterCoordinatorDB=legacy.db
+        if legacy.enabled then e.EncounterCoordinator_Toggle=function() end end
+    end
     e.STANDARD_TEXT_FONT="Test"
     e.MORPHEUS_FONT="Fonts\\MORPHEUS.TTF"
     e.DAMAGE_TEXT_FONT="Fonts\\FRIZQT__.TTF"
@@ -331,7 +335,7 @@ function World:add(id,db,screen)
         SendAddonMessage=function(prefix,data,channel) return self:send(c,prefix,data,channel) end,
     }
     for _,file in ipairs(files) do
-        setfenv(assert(loadfile(file)),e)("EncounterCoordinator",c.EC)
+        setfenv(assert(loadfile(file)),e)("LockIn",c.EC)
     end
     c.app=c.EC.App
     c:event("PLAYER_LOGIN")
@@ -415,8 +419,8 @@ function Client:event(name,...)
     if self.driver.registered[name] then self.driver:invoke("OnEvent",name,...) end
 end
 function Client:cmd(s)
-    assert(self.env.SLASH_ENCOUNTERCOORDINATOR1=="/ecoord")
-    self.env.SlashCmdList.ENCOUNTERCOORDINATOR(s or "")
+    assert(self.env.SLASH_LOCKIN1=="/lockin")
+    self.env.SlashCmdList.LOCKIN(s or "")
     return self.app.window
 end
 function Client:cursor(x,y)

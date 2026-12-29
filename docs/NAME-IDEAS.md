@@ -1,13 +1,12 @@
-# Addon name ideas
+# Project name
 
-The current name is **Encounter Coordinator**. These are working ideas only. Availability on CurseForge and elsewhere is unconfirmed.
+**Lock In!** is the raid call to pay attention before a pull. Use it in the AddOns list, the minimap tooltip, Settings, chat messages and the CurseForge title.
 
-| Raid calls | Planning tools | Movement and marks | Warcraft flavor |
-| --- | --- | --- | --- |
-| **Stack on Star** | **Pullboard** | **Mark & Move** | War Council |
-| On My Mark | Raid Sketch | Pin & Pull | Battle Standard |
-| Pull in Five | Boss Brief | Battle Lines | Banner & Quill |
-| Watch Your Feet | Encounter Atlas | Rally Map | Command Tent |
-| Don’t Stand There | Raid Canvas | Stack & Spread | Starmarch |
-
-**Stack on Star** matches the arrow-and-star icon and sounds like a call over voice chat. **Pullboard** is short enough to say during a pull timer. **Mark & Move** names the two main actions on the board.
+| Use | Name |
+| --- | --- |
+| Addon directory and manifest | `LockIn/LockIn.toc` |
+| Repository | [adamp0wers/LockIn](https://github.com/adamp0wers/LockIn) |
+| CurseForge | `lock-in`, project 1917139 |
+| Command | `/lockin` with the previous `/ec` and `/ecoord` aliases |
+| Character settings | `LockInDB` with [migration from Encounter Coordinator](../README.md#upgrading-from-encounter-coordinator) |
+| Default icon | [31](../dist/LockIn-400.png), a white exclamation mark between red chevrons on black |

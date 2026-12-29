@@ -11,7 +11,7 @@ const path=require("node:path"),{pathToFileURL}=require("node:url");
         page.setDefaultTimeout(7500);
         await page.context().setOffline(true);
         const root=path.resolve(__dirname,"../dist");
-        await page.goto(pathToFileURL(path.join(root,"EncounterCoordinator-icons.html")).href);
+        await page.goto(pathToFileURL(path.join(root,"LockIn-icons.html")).href);
         const icons=page.locator("#choices button");
         assert.equal(await icons.count(),20);
         assert.equal(await icons.evaluateAll(nodes=>new Set(nodes.map(b=>b.querySelector("img").src)).size),20);
@@ -66,7 +66,7 @@ const path=require("node:path"),{pathToFileURL}=require("node:url");
         assert.equal(await icons.count(),11);
         assert.equal(await icons.first().getAttribute("value"),"15");
         assert.equal(await page.locator("#choices [aria-pressed=true]").getAttribute("value"),"23");
-        assert.equal(await page.locator("h2").innerText(),"Default");
+        assert.equal(await page.locator("h2").innerText(),"Star arrow");
         assert.ok((await page.locator("#open").getAttribute("href")).endsWith("#icon=23"));
         for(const width of [1440,1050,921,900,750,681,640,412,390,320]){
             await page.setViewportSize({width,height:820});
@@ -97,14 +97,30 @@ const path=require("node:path"),{pathToFileURL}=require("node:url");
         assert.equal(await page.locator("#choices [aria-pressed=true]").getAttribute("value"),"15");
         await page.locator("#choices button[value='23']").click();
         console.log("PASS  Pathfinder reference, ten arrow variants, four side-by-side sizes, six map sizes");
+        await page.getByRole("link",{name:"Lock In!",exact:true}).click();
+        assert.equal(await icons.count(),6);
+        assert.equal(await ring.count(),6);
+        assert.equal(await page.locator("h2").innerText(),"Lock In!");
+        assert.equal(await page.locator("header [aria-pressed=true]").innerText(),"34 px");
+        for(const width of [1440,921,750,681,412,320]){
+            await page.setViewportSize({width,height:820});
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
+                [...document.querySelectorAll("button")].every(b=>b.scrollWidth<=b.clientWidth+1)),"focus overflow at "+width);
+        }
+        for(let i=5;i>=0;i--){
+            await ring.nth(i).click();
+            assert.equal(await page.locator("#choices [aria-pressed=true]").getAttribute("value"),String(31+i));
+            assert.ok((await page.locator("#open").getAttribute("href")).endsWith("#icon="+(31+i)));
+        }
+        console.log("PASS  Lock In! default, six small icons and preview links");
         await page.setViewportSize({width:1580,height:920});
         await page.locator("#open").click();
-        await page.waitForURL(/-preview\.html#icon=23$/);
+        await page.waitForURL(/-preview\.html#icon=31$/);
         await page.waitForFunction(()=>window.ecPreviewReady!==undefined);
         await page.evaluate(()=>window.ecPreviewReady);
         assert.equal(await page.locator("#warning").textContent(),"");
-        assert.equal(await page.evaluate(()=>window.ecPreviewInfo(1).minimapChoice),23);
-        assert.match(await page.title(),/^Encounter Coordinator/);
+        assert.equal(await page.evaluate(()=>window.ecPreviewInfo(1).minimapChoice),31);
+        assert.match(await page.title(),/^Lock In!/);
         const miniature=async()=>page.evaluate(()=>document.querySelector("#minimap canvas").toDataURL());
         const initialIcon=await miniature();
         await page.evaluate(()=>{location.hash="icon=06"});
@@ -113,7 +129,7 @@ const path=require("node:path"),{pathToFileURL}=require("node:url");
         assert.notEqual(owl,initialIcon);
         await page.locator("#minimap").click({button:"right"});
         const textures=new Set();
-        for(let i=1;i<=30;i++){
+        for(let i=1;i<=36;i++){
             const name="Minimap icon "+String(i).padStart(2,"0");
             const hit=await page.evaluate(n=>window.ecPreviewWidgets(1).find(w=>w.name===n),name);
             assert.ok(hit,name);
@@ -122,10 +138,10 @@ const path=require("node:path"),{pathToFileURL}=require("node:url");
             const src=await miniature();
             textures.add(src);
             if(i===6)assert.equal(src,owl);
-            if(i===23)assert.equal(src,initialIcon);
+            if(i===31)assert.equal(src,initialIcon);
         }
-        assert.equal(textures.size,30);
+        assert.equal(textures.size,36);
         assert.deepEqual(errors,[]);
-        console.log("PASS  unchanged project title, both icon sets and thirty distinct textures in the offline addon");
+        console.log("PASS  Lock In! title, three icon sets and 36 distinct textures in the offline addon");
     }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

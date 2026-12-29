@@ -29,7 +29,7 @@ def compiler():
 
 
 def manifest_version():
-    manifest = ROOT / "EncounterCoordinator" / "EncounterCoordinator.toc"
+    manifest = ROOT / "LockIn" / "LockIn.toc"
     text = manifest.read_text(encoding="utf-8")
     versions = re.findall(r"^## Version: ([0-9]+\.[0-9]+\.[0-9]+)$", text, re.MULTILINE)
     if len(versions) != 1:
@@ -55,14 +55,14 @@ def package(archive, files):
 
 def main():
     version = manifest_version()
-    prefix = f"EncounterCoordinator-{version}"
+    prefix = f"LockIn-{version}"
     preview = DIST / f"{prefix}-preview.html"
     if not preview.is_file():
         raise SystemExit(f"Build {preview.name} before packaging Map Clipboard.")
     csc = compiler()
     with tempfile.TemporaryDirectory(prefix="ec-map-clipboard-") as scratch:
         temp = Path(scratch)
-        icon = temp / "StarGuide.ico"
+        icon = temp / "LockIn.ico"
         fixture = temp / "native.png"
         sample = temp / f"{prefix}-map.png"
         exe = temp / "MapClipboard.exe"
@@ -72,7 +72,7 @@ def main():
         metadata.write_text(
             'using System.Reflection;\n'
             '[assembly: AssemblyTitle("Map Clipboard")]\n'
-            '[assembly: AssemblyProduct("Encounter Coordinator")]\n'
+            '[assembly: AssemblyProduct("Lock In!")]\n'
             f'[assembly: AssemblyVersion("{version}.0")]\n'
             f'[assembly: AssemblyFileVersion("{version}.0")]\n'
             f'[assembly: AssemblyInformationalVersion("{version}")]\n',
@@ -89,7 +89,7 @@ def main():
         subprocess.run([*flags, "/target:winexe", f"/out:{exe}", f"/win32icon:{icon}",
                         *sources, metadata], cwd=temp, check=True)
         subprocess.run([*flags, "/target:exe", f"/out:{tests}",
-                        "/main:EncounterCoordinator.ClipboardTools.ClipboardTests",
+                        "/main:LockIn.ClipboardTools.ClipboardTests",
                         *sources, ROOT / "tests" / "clipboard.cs"], cwd=temp, check=True)
 
         # Use the preview's actual Lua map card and an in-process clipboard sink.

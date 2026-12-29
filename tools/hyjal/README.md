@@ -4,7 +4,7 @@ The importer reads encounter data, raid markers and ability icons from the
 local mirror of `Hyjal-Summit-GPT-Handoff.zip` in `source/`. The addon and
 offline preview use 13 low-poly boss arenas from `../arenas/compiled/01.webp`
 through `13.webp`. The original illustrations stay in the mirror for private
-comparison. See `EncounterCoordinator/Media/Credits.txt` for attribution.
+comparison. See `LockIn/Media/Credits.txt` for attribution.
 
 From this directory use Node.js 22 or newer and the pinned dependencies in
 `package.json`. No Node.js installation is needed to use the addon.
@@ -24,7 +24,7 @@ for the addon.
 node import.cjs "$HOME\Downloads\Hyjal-Summit-GPT-Handoff.zip" --check
 ```
 
-The importer writes `EncounterCoordinator/Hyjal.lua` and textures under
+The importer writes `LockIn/Hyjal.lua` and textures under
 `Media/Arenas`, `Media/Marks` and `Media/Spells`. Run `python tools/build.py`
 from the project root to rebuild the addon ZIP after making changes.
 

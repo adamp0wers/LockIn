@@ -1,0 +1,11 @@
+# Keep the private reference mirror and local builds out of the public source.
+/tools/hyjal/source/
+/dist/*
+!/dist/LockIn-400.png
+!/dist/LockIn-icons.png
+/LockIn/Media/Fonts/
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*

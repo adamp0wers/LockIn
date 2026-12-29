@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "EncounterCoordinator"
+NAME = "LockIn"
 ADDON = ROOT / NAME
 MANIFEST = NAME + ".toc"
 BINDINGS = "Bindings.xml"
@@ -31,13 +31,20 @@ RedoSmall FlagStack Crosshair Settings Pencil Versions ScreenBoth ScreenLeader S
 
 def media_files():
     index_path = ROOT / "tools/hyjal/source/asset-index.json"
-    index = json.loads(index_path.read_text(encoding="utf-8"))
+    # These simulator-only files never ship. A source checkout can build
+    # the game archive without access to the private reference mirror.
+    if index_path.is_file():
+        spell_names = json.loads(index_path.read_text(encoding="utf-8"))["spellImages"]
+    else:
+        spell_names = {p.stem for p in (ADDON / "Media" / "Spells").glob("*.tga")}
+        if len(spell_names) != 88:
+            raise ValueError("Incomplete simulator spell set")
     expected = {
         *(f"Media/Arenas/{i:02d}.tga" for i in range(1, 14)),
         *(f"Media/Marks/{i}.tga" for i in range(1, 9)),
-        *(f"Media/Spells/{icon}.tga" for icon in index["spellImages"]),
+        *(f"Media/Spells/{icon}.tga" for icon in spell_names),
         *(f"Media/UI/{key}.tga" for key in EDITOR_ICONS),
-        *(f"Media/UI/Choice{i:02d}.tga" for i in range(1,31)),
+        *(f"Media/UI/Choice{i:02d}.tga" for i in range(1,37)),
         *(f"Media/UI/Emote{i:02d}.tga" for i in range(1,11)),
     }
     textures = set()
@@ -79,8 +86,10 @@ def release_data(name):
 def addon_files():
     text = (ADDON / MANIFEST).read_text(encoding="utf-8")
     assert "## Interface: 16001" in text
-    assert "## SavedVariablesPerCharacter: EncounterCoordinatorDB" in text
-    assert r"## IconTexture: Interface\AddOns\EncounterCoordinator\Media\UI\Choice23.tga" in text
+    assert "## Title: Lock In!\n" in text
+    assert "## X-Curse-Project-ID: 1917139\n" in text
+    assert "## SavedVariablesPerCharacter: LockInDB" in text
+    assert r"## IconTexture: Interface\AddOns\LockIn\Media\UI\Choice31.tga" in text
     version = re.search(r"^## Version: ([\d.]+)$", text, re.MULTILINE)[1]
     assert f'version="{version}"' in (ADDON / "Main.lua").read_text(encoding="utf-8")
     files = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")]
@@ -97,7 +106,7 @@ def addon_files():
     launcher = (ADDON / "Launcher.lua").read_text(encoding="utf-8")
     for key, binding in zip(keys, children):
         action = (binding.text or "").strip()
-        if (f"BINDING_NAME_{key}" not in launcher or not re.fullmatch(r"EncounterCoordinator_\w+\(\)", action)
+        if (f"BINDING_NAME_{key}" not in launcher or not re.fullmatch(r"LockIn_\w+\(\)", action)
                 or action[:-2] not in launcher):
             raise ValueError(f"Missing or invalid action for {key}")
     return [MANIFEST, BINDINGS, *files, *media_files()]
@@ -122,7 +131,7 @@ def main():
     manifest = (ADDON / MANIFEST).read_text(encoding="utf-8")
     version = re.search(r"^## Version: ([\d.]+)$", manifest, re.MULTILINE)[1]
     archive = NAME + "-" + version + "-Forever.zip"
-    with tempfile.TemporaryDirectory(prefix="ec-release-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="lockin-release-") as scratch:
         temp = Path(scratch)
         with ZipFile(temp / archive, "w", compression=ZIP_DEFLATED) as z:
             for name in names:

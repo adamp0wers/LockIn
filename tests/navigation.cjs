@@ -13,7 +13,7 @@ function verifySpellArt(){
     const originalIndex=require(path.join(source,"spellIndex.json"));
     const imageFiles=require(path.join(source,"asset-index.json")).spellImages;
     for(const name of ["navigation","fonts"]){
-        const file=path.resolve(__dirname,"../dist/EncounterCoordinator-"+name+".html");
+        const file=path.resolve(__dirname,"../dist/LockIn-"+name+".html");
         const html=readFileSync(file,"utf8");
         const assets=JSON.parse(html.match(/<script type="application\/json" id="resources">(.*?)<\/script>/s)[1]);
         assert.ok(assets.ui.CompassSouth && assets.ui.CompassSouth!==assets.ui.Compass);
@@ -61,7 +61,7 @@ async function verify(browser) {
     const hit = action => control(action).first().click();
     const press = key => page.keyboard.press(key);
     const open = async (name, n) => {
-        const file = path.resolve(__dirname, "../dist/EncounterCoordinator-" + name + ".html");
+        const file = path.resolve(__dirname, "../dist/LockIn-" + name + ".html");
         await page.goto(pathToFileURL(file).href + (n ? "#" + n : ""));
         await item("#stage").waitFor();
         assert.equal(await item(".pattern").count(), 5);

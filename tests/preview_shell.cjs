@@ -11,7 +11,7 @@ async function verify(browser) {
     page.on("pageerror", e => errors.push(e.message));
     page.setDefaultTimeout(7000);
     await page.context().setOffline(true);
-    const file = process.env.EC_PREVIEW || path.resolve(__dirname, "../dist/EncounterCoordinator-preview.html");
+    const file = process.env.EC_PREVIEW || path.resolve(__dirname, "../dist/LockIn-preview.html");
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(() => window.ecPreviewReady);
     const bar = page.locator(".bar");

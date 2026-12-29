@@ -15,16 +15,16 @@ $disabled = @(
     ''
 ) -join $lf
 $manifest = @(
-    '## Title: Encounter Coordinator'
-    '## SavedVariablesPerCharacter: EncounterCoordinatorDB'
+    '## Title: Lock In!'
+    '## SavedVariablesPerCharacter: LockInDB'
     'FontConfig.lua'
     'Canvas.lua'
 ) -join $lf
 
 function New-FontFixture([string]$Case, [string]$ConfigText=$disabled) {
-    $path = [IO.Path]::Combine($root, $Case, 'Interface\AddOns\EncounterCoordinator')
+    $path = [IO.Path]::Combine($root, $Case, 'Interface\AddOns\LockIn')
     [void][IO.Directory]::CreateDirectory("$path\Media")
-    [IO.File]::WriteAllText("$path\EncounterCoordinator.toc", $manifest)
+    [IO.File]::WriteAllText("$path\LockIn.toc", $manifest)
     [IO.File]::WriteAllText("$path\Canvas.lua", '-- fixture')
     if ($ConfigText) { [IO.File]::WriteAllText("$path\FontConfig.lua", $ConfigText) }
     return $path
@@ -58,7 +58,7 @@ try {
         Assert-FontResult ([IO.File]::GetLastWriteTimeUtc($item) -eq $stamp) 'Repeat setup rewrote a file'
     }
     Assert-FontResult ([IO.File]::ReadAllText("$addon\Canvas.lua") -ceq '-- fixture') 'Canvas changed'
-    Assert-FontResult ([IO.File]::ReadAllText("$addon\EncounterCoordinator.toc").Equals($manifest)) 'Manifest changed'
+    Assert-FontResult ([IO.File]::ReadAllText("$addon\LockIn.toc").Equals($manifest)) 'Manifest changed'
 
     $crlf = $disabled.Replace($lf, [Environment]::NewLine)
     $alternate = New-FontFixture 'explicit font' $crlf
@@ -69,10 +69,10 @@ try {
     $other = [IO.Directory]::CreateDirectory("$root\unrelated").FullName
     [IO.File]::WriteAllText("$other\keep.txt", 'unchanged')
     Assert-FontRefusal { & $setup -AddonPath $other } 'unrelated folder'
-    Assert-FontRefusal { & $setup -AddonPath "$root\missing\Interface\AddOns\EncounterCoordinator" } 'missing installation'
-    Assert-FontRefusal { & $setup -AddonPath "$other\..\local game [test]\Interface\AddOns\EncounterCoordinator" } 'traversal'
+    Assert-FontRefusal { & $setup -AddonPath "$root\missing\Interface\AddOns\LockIn" } 'missing installation'
+    Assert-FontRefusal { & $setup -AddonPath "$other\..\local game [test]\Interface\AddOns\LockIn" } 'traversal'
     $wrong = New-FontFixture 'wrong addon'
-    [IO.File]::WriteAllText("$wrong\EncounterCoordinator.toc", $manifest.Replace('Coordinator', 'Other'))
+    [IO.File]::WriteAllText("$wrong\LockIn.toc", $manifest.Replace('Lock In!', 'Other'))
     Assert-FontRefusal { & $setup -AddonPath $wrong } 'unrelated manifest'
     $modified = New-FontFixture 'custom config' ($disabled + '-- keep')
     Assert-FontRefusal { & $setup -AddonPath $modified } 'unknown config'
@@ -110,7 +110,7 @@ try {
     if ($resolved -ne $root -or [IO.Path]::GetDirectoryName($resolved) -ne $temp -or
         [IO.Path]::GetFileName($resolved) -ne $leaf -or
         ([IO.File]::GetAttributes($resolved) -band [IO.FileAttributes]::ReparsePoint) -or
-        [IO.Directory]::Exists("$resolved\junction\Interface\AddOns\EncounterCoordinator\Media\Fonts")) {
+        [IO.Directory]::Exists("$resolved\junction\Interface\AddOns\LockIn\Media\Fonts")) {
         throw "Unsafe fixture cleanup path. Inspect $root"
     }
     Remove-Item -LiteralPath $resolved -Recurse -Force

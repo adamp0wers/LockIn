@@ -548,7 +548,7 @@ end
 
 function Win.new(app)
     local self=setmetatable({app=app,tool="Move",playerPage=1,boss=app:book().guideBoss or 1},Win)
-    local f=CreateFrame("Frame","EncounterCoordinatorWindow",UIParent)
+    local f=CreateFrame("Frame","LockInWindow",UIParent)
     self.frame=f
     f:Hide()
     f:SetFrameStrata("DIALOG")
@@ -556,7 +556,7 @@ function Win.new(app)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:SetPoint("CENTER",UIParent,"CENTER",0,0)
-    table.insert(UISpecialFrames,"EncounterCoordinatorWindow")
+    table.insert(UISpecialFrames,"LockInWindow")
     self.content=K.windowContent(f,W,EDIT_H)
     self.editor=UI.child(self.content,0,0,W,EDIT_H)
     self.editorFill=K.fill(self.editor,BASE,"BACKGROUND",-7)

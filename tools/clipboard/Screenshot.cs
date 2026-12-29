@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace EncounterCoordinator.ClipboardTools
+namespace LockIn.ClipboardTools
 {
     internal static class Screenshot
     {

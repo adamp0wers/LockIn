@@ -1,11 +1,11 @@
 local addonName, EC = ...
 local B,W,R,C = EC.Board,EC.Wire,EC.Roster,EC.UI.c
-local App={past={},future={},blank=B.empty(),version="0.5.2"}
+local App={past={},future={},blank=B.empty(),version="0.5.3"}
 EC.App=App
 local driver=CreateFrame("Frame")
 
 local function say(text)
-    print("|cffffcf76Encounter Coordinator|r  "..text)
+    print("|cffffcf76Lock In!|r  "..text)
 end
 
 local function bounded(x,default,low,high)
@@ -14,7 +14,11 @@ local function bounded(x,default,low,high)
 end
 
 local function loadDB()
-    local db=type(EncounterCoordinatorDB)=="table" and EncounterCoordinatorDB or {}
+    -- An old per-character file copied to LockIn.lua still sets the former
+    -- global. Always prefer an existing Lock In! save, including an empty one.
+    local db=LockInDB
+    if db==nil then db=EncounterCoordinatorDB end
+    if type(db)~="table" then db={} end
     if not db.lastView then
         db.lastView=type(db.slots)=="table" and next(db.slots) and "generic" or "map"
     end
@@ -34,7 +38,7 @@ local function loadDB()
     db.x,db.y=bounded(db.x,0,-10000,10000),bounded(db.y,0,-10000,10000)
     db.last=math.floor(bounded(db.last,0,0,9999999999))
     db.highlight=db.highlight~=false
-    EncounterCoordinatorDB=db
+    LockInDB=db
     return db
 end
 
@@ -159,7 +163,7 @@ end
 function App:toggleLive(fromButton)
     if self.rosterPending or self.carry then return end
     if self.net.out then self.net:stop() return end
-    if not self.ready then say("Addon messaging is unavailable. Use /ecoord status.") return end
+    if not self.ready then say("Addon messaging is unavailable. Use /lockin status.") return end
     if not R.canPresent(self.roster) then say("Only the current party or raid leader can start live mode.") return end
     if blocked() or self.net.locked then say("Sharing is paused until the encounter or chat restriction ends.") return end
     self:show("present")
@@ -361,13 +365,18 @@ function App:command(message)
         else self:show() end
     elseif EC.Launcher and EC.Launcher.command(self,cmd,args) then return
     else
-        say("/ec or /ecoord toggles the window. Use map, briefing, guide or generic.")
+        say("/lockin toggles the window. Use map, briefing, guide or generic.")
         say("Use live or stop to present. Other commands include positions, status, settings, minimap and reset.")
     end
 end
 
 function App:login()
     if self.net then return end
+    -- Both versions use the same live prefix. Don't send two sets of replies.
+    if EncounterCoordinator_Toggle then
+        say("Disable Encounter Coordinator and reload to use Lock In!")
+        return
+    end
     self.db=loadDB()
     self:loadSlot()
     local ok,result=pcall(C_ChatInfo.RegisterAddonMessagePrefix,W.PREFIX)
@@ -378,13 +387,14 @@ function App:login()
     self.nextCheck=0
     self:scan()
     self.net:setLocked(blocked())
-    SLASH_ENCOUNTERCOORDINATOR1="/ecoord"
-    SLASH_ENCOUNTERCOORDINATOR2="/ec"
-    SlashCmdList.ENCOUNTERCOORDINATOR=function(msg) self:command(msg) end
+    SLASH_LOCKIN1="/lockin"
+    SLASH_LOCKIN2="/ec"
+    SLASH_LOCKIN3="/ecoord"
+    SlashCmdList.LOCKIN=function(msg) self:command(msg) end
     driver:SetScript("OnUpdate",function() self:tick() end)
     if EC.Launcher then EC.Launcher.install(self) end
     if not self.db.welcomed then
-        say("Click the minimap button or type /ec to open. Type /ec live to present.")
+        say("Click the minimap button or type /lockin to open. Type /lockin live to present.")
         self.db.welcomed=true
     end
 end

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace EncounterCoordinator.ClipboardTools
+namespace LockIn.ClipboardTools
 {
     // Exercise the real watcher and encoders with temporary screenshots and
     // an in-process sink. No system clipboard reads or writes.

@@ -6,7 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace EncounterCoordinator.ClipboardTools
+namespace LockIn.ClipboardTools
 {
     // Watch only new WoW screenshots. Never scan the screenshot history,
     // delete the source, or put an unmarked image on the clipboard.

@@ -22,4 +22,4 @@ python tools/preview/build.py
 
 Pass an encounter number to the renderer to update only that drawing. Use `--check` on the three Node commands to verify existing outputs without rewriting them.
 
-[Compare the 13 drawings](../../dist/EncounterCoordinator-arenas.html) against the private local reference files. The comparison loads both layers from relative paths. Only the new arena textures go into the addon. Review the arena perimeter, entrances and landmarks at the same crop, then test a saved assignment in the [interactive preview](../../dist/EncounterCoordinator-preview.html).
+Open `dist/LockIn-arenas.html` to compare the 13 drawings against the private local reference files. The comparison loads both layers from relative paths. Only the new arena textures go into the addon. Review the arena perimeter, entrances and landmarks at the same crop, then test a saved assignment in the [interactive preview](../../README.md#browser-preview).

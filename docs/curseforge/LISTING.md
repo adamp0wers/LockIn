@@ -1,14 +1,16 @@
-# Encounter Coordinator
+# Lock In!
 
 ## Summary
 
-Plan Hyjal Summit pulls in WoW Forever with a shared boss map, role markers, movement arrows and a pinned raid briefing.
+Share a live Hyjal Summit map in WoW Forever before each pull. Show assignments and movement arrows, then see who has the current map open and who answered the ready check.
 
 ## Description
 
-Encounter Coordinator lets the leader show a group where to stand and where to move before a pull. Install version 0.5.2 on each player's client to use all features.
+Lock In! shows the raid where to stand and where to move before a pull. Everyone sees the leader’s markers, arrows and labels as the plan changes.
 
-Open the board with `/ec`, `/ecoord` or the minimap button. Click the boss name or use the arrows to move through the 13 Hyjal Summit encounters.
+In Trample, “lock in” means it’s time to pay attention to the pull. The leader can start a ready check while explaining the map. The roster shows who has the current phase open and who answered Ready.
+
+Open the board with `/lockin` or the minimap button. The earlier commands `/ec` and `/ecoord` still work. Click the boss name or use the arrows to move through the 13 Hyjal Summit encounters.
 
 - Open Gallery, List or Spotlight from the boss name. Search for a boss, spell or location. Gallery is the default. The game remembers your last view per character.
 - Inside Hyjal Summit, crossed-out names show defeated encounters reported by your client. The gold check shows the current map. You can open a defeated encounter for review.
@@ -27,7 +29,7 @@ Open the board with `/ec`, `/ecoord` or the minimap button. Click the boss name 
 
 Use the board before the pull or between attempts. The game can pause live updates during an encounter. Assigned markers show the plan. The diagrams have no verified world origins, so automatic player positions are hidden in this build.
 
-Right-click the minimap button for options. Use `/ec settings` if the button is hidden.
+Right-click the minimap button or use `/lockin settings` to choose an icon. The default is 31, the red and black circle with a white exclamation mark.
 
 ## Credits
 

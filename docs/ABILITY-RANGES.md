@@ -2,13 +2,13 @@
 
 Open a boss map, keep **Abilities** visible and hover a spell’s name, description or icon. Move away to clear the preview. Click the icon to see the reference URL. A hover is local and temporary. A viewer, an assistant and the leader can each inspect different spells without changing the shared board.
 
-[Bandalar frontal](../dist/EncounterCoordinator-0.5.1-overview.png) · [Player spread](../dist/EncounterCoordinator-0.5.1-spread.png) · [Minderel and both Huntresses](../dist/EncounterCoordinator-0.5.1-minderel.png)
+Use the [local preview](../README.md#browser-preview) to compare Bandalar’s frontal attack, player spread and both Huntresses on the Minderel map.
 
 ## Placement
 
 With edit permission, drag the spell name, description or image to the map. Repeat for another location. Each copy has an independent position and optional caption. Hover one copy to inspect it, or the briefing row to highlight the planned locations together. Right-click an individual copy to erase it. Select several with **Move** by dragging across empty ground. A group move keeps their spacing and attachments.
 
-[Spore-Scarred](../dist/EncounterCoordinator-0.5.1-spores.png) initially shows six small green patches. These illustrate lingering hazards and the need for an open route. The example count and patch dimensions are not verified game measurements. Placing your own copies replaces those examples. Their locations persist with the phase. Compare [two selected landing sites](../dist/EncounterCoordinator-0.5.1-placements.png).
+Spore-Scarred initially shows six small green patches. These illustrate lingering hazards and the need for an open route. The example count and patch dimensions are not verified game measurements. Placing your own copies replaces those examples. Their locations persist with the phase.
 
 ## Reading the overlay
 
@@ -43,7 +43,7 @@ For Anara’s Lunar Fire and Umbral Fire, the solid 20-yard boundary covers the 
 | 09–11 | [Elder Minderel, Tracker Stillwind and Council of Thorns](ranges/09-11.md) |
 | 12–13 | [Nythus and The Wild King](ranges/12-13.md) |
 
-Measurements use effect radii and target restrictions where available. A spell’s cast range, a guide’s recommended spacing or the distance from the boss to a spawn cannot establish the radius of a hazard. [ArenaPosition.lua](../EncounterCoordinator/ArenaPosition.lua) converts yards independently on each axis using the room’s scale and crop. This conversion needs no player coordinates. Actual world positions remain hidden on uncalibrated maps.
+Measurements use effect radii and target restrictions where available. A spell’s cast range, a guide’s recommended spacing or the distance from the boss to a spawn cannot establish the radius of a hazard. [ArenaPosition.lua](../LockIn/ArenaPosition.lua) converts yards independently on each axis using the room’s scale and crop. This conversion needs no player coordinates. Actual world positions remain hidden on uncalibrated maps.
 
 ## Maintenance
 

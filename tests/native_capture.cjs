@@ -35,7 +35,7 @@ function fixture(input) {
         `+end);
 }
 async function run(){
-    const file=process.env.EC_PREVIEW||path.resolve(__dirname,"../dist/EncounterCoordinator-preview.html");
+    const file=process.env.EC_PREVIEW||path.resolve(__dirname,"../dist/LockIn-preview.html");
     const out=process.argv[2];
     const html=fixture(fs.readFileSync(file,"utf8"));
     const scratch=fs.mkdtempSync(path.join(os.tmpdir(),"ec-card-"));

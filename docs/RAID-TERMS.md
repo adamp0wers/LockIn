@@ -1,6 +1,6 @@
 # WoW Forever raid reference
 
-Updated 29 December 2026 for Encounter Coordinator. The encounter numbers here match the addon. Use the boss name to compare guides that number the wings differently. These notes summarize published guides and the group’s chosen starting layouts. They are independent of Method.
+Updated 29 December 2026 for Lock In! The encounter numbers here match the addon. Use the boss name to compare guides that number the wings differently. These notes summarize published guides and the group’s chosen starting layouts. They are independent of Method.
 
 For each new strategy, establish **who moves, on what cue, from where to where, who handles the extra enemies, and when everyone returns**. Assign someone to cover the job if the first player is dead, out of range or targeted by another mechanic.
 
@@ -84,4 +84,4 @@ During a Hyjal visit, look for a line through a defeated encounter's name in the
 
 1. **Review the first failure.** After a **wipe** (failed attempt), distinguish a missed job from a plan that made the job impossible. [Method’s raid-leading article](https://www.method.gg/raiding-outside-the-box-raid-leading-without-guides-or-videos) discusses that judgment. Change one thing and name the test. “Mira was out of range during the spread. Sol takes first kick. Watch whether the heal finishes.”
 2. **Confirm assignments.** Tank, healer and DPS are roles. An assignment gives a player a specific job and trigger. “Sol, which cast are you kicking?”
-3. **Check readiness separately.** [Joined](../EncounterCoordinator/Live.lua) records that an addon received a plan in this session. [Viewing](../EncounterCoordinator/Presence.lua) means the player’s addon reported the current map and phase open. [Ready](../EncounterCoordinator/Ready.lua) comes from WoW’s [ready check](https://warcraft.wiki.gg/wiki/Ready_check). Ask players to confirm any changed jobs directly.
+3. **Check readiness separately.** [Joined](../LockIn/Live.lua) records that an addon received a plan in this session. [Viewing](../LockIn/Presence.lua) means the player’s addon reported the current map and phase open. [Ready](../LockIn/Ready.lua) comes from WoW’s [ready check](https://warcraft.wiki.gg/wiki/Ready_check). Ask players to confirm any changed jobs directly.

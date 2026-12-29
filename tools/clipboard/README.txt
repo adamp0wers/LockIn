@@ -1,4 +1,4 @@
-Encounter Coordinator
+Lock In!
 Map Clipboard for Windows
 
 Setup
@@ -13,7 +13,7 @@ Setup
 
 Copy a map
 
-Open /ec. Click the clipboard icon just left of Save layout on a boss map.
+Open /lockin. Click the clipboard icon just left of Save layout on a boss map.
 Group leaders and solo authors have this control. The game briefly displays
 a clean map with the boss name and phase, then saves a WoW screenshot.
 
@@ -31,7 +31,7 @@ check that another addon has not covered part of the map before sharing.
 The game keeps the original file in Screenshots. The helper never deletes
 screenshots or uploads images. It never sends messages. The only setting
 saved is the chosen folder in
-%LOCALAPPDATA%\EncounterCoordinator\map-folder.txt.
+%LOCALAPPDATA%\LockIn\map-folder.txt.
 
 Click Pause to ignore new screenshots. Close the window or choose Exit
 from the tray to quit. The helper does not launch at startup. Reopen it

@@ -1,9 +1,18 @@
-# Encounter Coordinator 0.5.2
+# Lock In! 0.5.3
+
+- Encounter Coordinator is now Lock In! Open the board with `/lockin` or the minimap button. The earlier commands `/ec` and `/ecoord` still work.
+- Added six minimap icons. Icon 31 has red chevrons and a white exclamation mark on black. Previously selected icons keep their numbers.
+- The addon folder is now `LockIn`. If you used an earlier build, close WoW and move the old `EncounterCoordinator` addon folder out of AddOns. Before first login, copy each character’s `SavedVariables/EncounterCoordinator.lua` to `SavedVariables/LockIn.lua` to keep their plans. Keep the old file and do not overwrite an existing LockIn.lua.
+- The live message format and key bindings are unchanged from 0.5.2.
+
+## 0.5.2 (legacy package)
+
+This build still uses the `EncounterCoordinator` folder and `/ec`. The new `LockIn` folder and `/lockin` command start with version 0.5.3.
 
 - Removed the tank-count selector from the map and raid guide for Old Gloomlurker and Council of Thorns. Copied maps show the boss and phase without a tank count. The Tank marker is still available.
 - Each encounter opens the most recently used layout. Older alternate drafts and checkpoints remain saved. When an assistant changes bosses during a live briefing, the raid follows the leader’s saved layout.
 
-## Encounter Coordinator 0.5.1
+## 0.5.1
 
 - Click the boss name to open Gallery. Switch to List or Spotlight without losing the current search. Each character remembers its last view.
 - Search by boss, encounter number, alternate title, actor, wing, location, raid or ability. The raid selector currently contains Hyjal Summit.
@@ -13,7 +22,7 @@
 
 Update every client for these features. The 0.5.0 live message format and saved layouts are unchanged.
 
-## Encounter Coordinator 0.5.0
+## 0.5.0
 
 Use 0.5.0 on every client. Live messages have changed. Keep the per-character SavedVariables file when updating from 0.4.0.
 
@@ -23,7 +32,7 @@ Use 0.5.0 on every client. Live messages have changed. Keep the per-character Sa
 - Drag the current raid symbol directly from the toolbar, or click it and drag any of the eight choices. A mark follows the unit it is dropped on. Player frames and attached marks are smaller. Hover a shortened player caption’s icon for the full name.
 - Audience members and assistants can send one of ten floating reactions per second while watching a live map. The leader sees the reactions without a send button. Reactions leave no saved markup or ready replies.
 
-## Encounter Coordinator 0.4.0
+## 0.4.0
 
 Install 0.4.0 on every client for a live briefing. The new message format is incompatible with 0.3.x. Keep character SavedVariables on upgrade.
 
@@ -34,13 +43,13 @@ Install 0.4.0 on every client for a live briefing. The new message format is inc
 - Edit each encounter’s raid warning in Quick calls or the guide. The addon keeps the text local and leaves sending to the player.
 - Elder Minderel’s opening map includes friendly Ala’ro. Hover abilities to see local positioning cues, measured areas where available and sample targets. Unverified distances have no drawn boundary.
 
-## Encounter Coordinator 0.3.3
+## 0.3.3
 
 - Added a continuous gold border with dark outlines to the boss map, raid guide and standalone settings. The native game settings panel keeps its own frame.
 - Kept the full drawing area inside the border at both briefing widths and at all window scales.
 - No changes to saved plans or live messages. Custom names require 0.3.2 or later.
 
-## Encounter Coordinator 0.3.2
+## 0.3.2
 
 - Replaced all 13 arena backgrounds with low-detail diagrams. Removed the floor maps, route view and related controls.
 - Added phase buttons next to the boss name. The active phase is highlighted. Live members follow the leader.

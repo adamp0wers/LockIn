@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const encounters = require("../hyjal/source/encounters.json");
 const spellIndex = require("../hyjal/source/spellIndex.json");
 const portraits = require("../hyjal_art/source/portraits.json");
-const destination = path.resolve(__dirname, "../../EncounterCoordinator/AbilityData.lua");
+const destination = path.resolve(__dirname, "../../LockIn/AbilityData.lua");
 
 const choices = {
     origin: ["boss", "ally", "tank", "player", "ground", "add", "raid", "none"],

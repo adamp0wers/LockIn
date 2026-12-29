@@ -280,7 +280,7 @@ local sources={
     {"Forever Dungeon Routes","Arena scale data in yards for all 13 encounters.",
      "https://github.com/Checkov23/ForeverDungeonRoutes/blob/27f74e296dd2c2c72550a8aa7b0b1d1288dc7a2a/ForeverDungeonRoutes/Data/Guides.lua"},
     {"Hyjal Summit walkthrough","Chapters for all 13 encounters.","https://www.youtube.com/watch?v=p-IMkCkh0vM"},
-    {"Boss maps","Original low-poly diagrams created independently for Encounter Coordinator."},
+    {"Boss maps","Original low-poly diagrams created independently for Lock In!"},
 }
 
 function Guide:sources(open)

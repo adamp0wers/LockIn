@@ -1,13 +1,13 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Enable a private local font for one installed copy of Encounter Coordinator.
+Enable a private local font for one installed copy of Lock In!
 .DESCRIPTION
 Close WoW first. Use only a TTF you are licensed to copy for this installation
 on this PC. The default is Windows Segoe UI. Never share the font or your
 modified installation. Give other players the original release ZIP.
 .EXAMPLE
-.\tools\Use-SegoeUI.ps1 -AddonPath 'C:\Games\World of Warcraft\_forever_\Interface\AddOns\EncounterCoordinator'
+.\tools\Use-SegoeUI.ps1 -AddonPath 'C:\Games\World of Warcraft\_forever_\Interface\AddOns\LockIn'
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -40,20 +40,20 @@ function Resolve-PrivateFontPath([string]$Path) {
 }
 
 $addon = Resolve-PrivateFontPath $AddonPath
-if ($addon -notmatch '\\Interface\\AddOns\\EncounterCoordinator$' -or -not [IO.Directory]::Exists($addon)) {
-    throw 'Select the installed Interface\AddOns\EncounterCoordinator folder.'
+if ($addon -notmatch '\\Interface\\AddOns\\LockIn$' -or -not [IO.Directory]::Exists($addon)) {
+    throw 'Select the installed Interface\AddOns\LockIn folder.'
 }
-$toc = Resolve-PrivateFontPath "$addon\EncounterCoordinator.toc"
+$toc = Resolve-PrivateFontPath "$addon\LockIn.toc"
 $config = Resolve-PrivateFontPath "$addon\FontConfig.lua"
 $canvas = Resolve-PrivateFontPath "$addon\Canvas.lua"
 $destination = Resolve-PrivateFontPath "$addon\Media\Fonts\segoeui.ttf"
 $manifest = [IO.File]::ReadAllLines($toc)
-if ($manifest -cnotcontains '## Title: Encounter Coordinator' -or
-    $manifest -cnotcontains '## SavedVariablesPerCharacter: EncounterCoordinatorDB' -or
+if ($manifest -cnotcontains '## Title: Lock In!' -or
+    $manifest -cnotcontains '## SavedVariablesPerCharacter: LockInDB' -or
     $manifest -cnotcontains 'FontConfig.lua' -or
     $manifest.IndexOf('Canvas.lua') -le $manifest.IndexOf('FontConfig.lua') -or
     -not [IO.File]::Exists($canvas) -or -not [IO.Directory]::Exists("$addon\Media")) {
-    throw 'This folder does not contain a supported Encounter Coordinator installation.'
+    throw 'This folder does not contain a supported installation of Lock In!'
 }
 
 $original = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($config))
