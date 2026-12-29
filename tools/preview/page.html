@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://hyjal.cc https://www.method.gg; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<title>Encounter Coordinator · Preview</title>
+<style>
+:root{color-scheme:dark;--base:#08090b;--bar:#030405;--line:#292c32;--ink:#f0e8d7;--body:#d5dbe0;--muted:#a4b0b9;--link:#afcde3;--gold:#eac07e}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--body);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+h1,h2,p{margin:0}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button,input,textarea{font:inherit;color:inherit}
+button,label{cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;padding:7px 3px;color:var(--link);white-space:nowrap}
+button:hover{color:#fff}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+header{position:relative;z-index:2;background:var(--bar);border-bottom:1px solid #22262b}
+.bar{--key:35px;--gap:3px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:47px;max-width:1680px;margin:auto;padding:0 clamp(9px,1.6vw,24px)}
+.launcher,nav,.controls,.exports,.heading,footer{display:flex;align-items:center;gap:18px}
+.launcher{justify-self:start;gap:var(--gap)}
+nav,.controls,.exports{gap:var(--gap)}
+.controls{justify-self:end}
+.exports{border-left:1px solid var(--line);padding-left:8px;margin-left:5px}
+.bar button,.fight{position:relative;display:inline-grid;place-items:center;width:var(--key);height:var(--key);padding:0;flex:none;border-radius:5px;line-height:1;color:#a6b3be}
+.bar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.bar nav button{width:calc(var(--key) + 7px)}
+.bar nav svg{width:21px;height:21px}
+.bar button:not(:disabled):hover,.fight:hover{background:#16191d;color:#faf5ea}
+.bar button:not(:disabled):active,.fight:active{background:#232529}
+.bar button[aria-pressed=true]{color:#f3cb82;background:#221b12}
+.bar #assistant[aria-pressed=true]{color:#f3cb82;background:#251d10;box-shadow:inset 0 0 0 1px #755a30}
+#handoff{color:var(--gold)}
+.bar nav button[aria-pressed=true]::before{content:"";position:absolute;bottom:-6px;left:12%;right:12%;height:2px;background:var(--gold);border-radius:2px}
+#minimap,#settings{width:36px;height:36px;border-radius:50%;color:var(--gold)}
+#minimap canvas{display:block;width:100%;height:100%}
+#minimap:hover{box-shadow:0 0 9px #eac07e42}
+#settings{border:1px solid #715530}
+#settings svg{width:21px;height:21px}
+input{accent-color:var(--gold)}
+#lock{appearance:none;position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:pointer;border-radius:inherit}
+.fight:has(:checked){background:#361d15;color:#ffac82;box-shadow:inset 0 0 0 1px #824927}
+.bar [data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(250px,78vw);padding:6px 9px;background:#0d0f12;color:#eee7d9;border:1px solid #534733;border-radius:4px;box-shadow:0 3px 12px #000b;font:13px/1.35 "Segoe UI",system-ui,sans-serif;white-space:normal;text-align:left;visibility:hidden;pointer-events:none}
+.launcher [data-tip]::after{left:0;transform:none}
+.controls [data-tip]::after{left:auto;right:0;transform:none}
+.bar .fight:has(:checked)::after{content:"End simulated fight"}
+.bar [data-tip]:is(:focus-visible,:has(:focus-visible))::after{visibility:visible}
+@media(hover:hover){
+ .bar [data-tip]:hover::after{visibility:visible;transition:visibility 0s .22s}
+}
+main{max-width:2600px;margin:auto;padding:12px 16px 0}
+#pair{display:grid;grid-template-columns:minmax(0,1fr);margin:auto;gap:20px;align-items:start}
+#pair[data-view=both]{grid-template-columns:repeat(2,minmax(0,1fr))}
+section{width:100%;min-width:0;margin:0 auto;align-self:start;max-width:var(--natural-width)}
+#pair:not([data-view=both]) section{max-width:min(var(--natural-width,1210px),max(790px,calc((100dvh - 106px)*var(--ratio,1.28)*var(--scale,1))))}
+.chat{color:#ccd4dc;background:var(--base);border:1px solid var(--line);padding:12px;margin:10px 0 0;font:13px/1.5 "Segoe UI",system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat strong{display:block;color:var(--gold);margin-bottom:4px}
+.heading{min-height:32px;justify-content:space-between;margin-bottom:5px}
+.heading h2{font-size:14px;color:var(--ink);font-weight:600}
+small{font-size:13px;color:var(--muted);font-weight:400;margin-left:6px}
+.focus{font-size:14px;padding-block:4px}
+#pair:not([data-view=both]) .heading{display:none}
+.stage{overflow:auto;width:100%;max-width:100%;background:#000;scrollbar-color:#656267 #171719}
+.pad{position:relative;width:100%}
+.pad canvas{display:block;width:100%;height:auto;touch-action:pinch-zoom;user-select:none}
+.pad input,.pad textarea{display:block;position:absolute;border:0;outline:0;background:#08090b;line-height:1.3;resize:none;user-select:text;caret-color:var(--gold);overflow:auto}
+.pad :is(input,textarea):focus-visible{outline:1px solid var(--gold);outline-offset:1px}
+.pad input.inline{border-radius:2px;text-align:center;line-height:1;outline:none;background:transparent}
+.pad input.search{background:transparent;outline:0;line-height:1.05}
+.pad :is(input,textarea)::selection{background:#73512b;color:#fff}
+.pad button.open{font-size:16px;padding:28px;min-height:160px;width:100%;background:var(--base)}
+.pan{display:block;width:100%;margin:8px 0 0;height:23px;cursor:ew-resize}
+#note,#warning{max-width:1210px;margin:0 auto 10px;text-align:center;color:var(--gold);font-size:14px}
+#note:empty,#warning:empty{display:none}
+#warning{color:#ffab94}
+#readySim{margin:0 auto 10px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:9px;color:#ffda8a;font-size:14px}
+#readySim button{border:1px solid #ae844d;border-radius:4px;padding:5px 14px;background:#19120b}
+#readySim [data-reply="ready"]{color:#98f3c7;background:#083524;border-color:#358265}
+footer{justify-content:center;text-align:center;gap:5px 14px;flex-wrap:wrap;padding:9px 0;color:#96a0a9;font-size:13px}
+#result{color:var(--gold)}
+dialog{padding:14px;background:var(--base);border:1px solid var(--line);border-radius:5px;max-width:95vw;max-height:96dvh}
+dialog::backdrop{background:#000b}
+dialog p{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:10px}
+#mapPreview{display:block;max-width:100%;max-height:75dvh;margin:auto}
+@media(max-width:1000px){
+ #pair[data-view=both]{grid-template-columns:minmax(0,1fr)}
+ #pair:not([data-view=both]) .heading{display:flex}
+ section.expanded .pad{min-width:min(var(--natural-width),190vw)}
+ #pair:not([data-view=both]) .role{display:none}
+ #pair:not([data-view=both]) small{margin-left:0}
+ main{padding-inline:10px}
+}
+@media(max-width:530px){
+ .bar{--key:32px;--gap:2px;min-height:44px}
+ .bar nav button{width:34px}
+ .bar svg{width:18px;height:18px}
+ .bar nav svg{width:20px;height:20px}
+ .exports{padding-left:3px;margin-left:1px}
+ #minimap,#settings{width:33px;height:33px}
+}
+@media(max-width:425px){
+ .bar{grid-template-columns:minmax(101px,1fr) auto minmax(143px,1fr);padding-inline:7px}
+}
+@media(max-width:370px){
+ .bar{--key:28px;--gap:1px;padding-inline:4px;grid-template-columns:minmax(91px,1fr) auto minmax(121px,1fr)}
+ .bar nav button{width:29px}
+}
+@media(max-width:310px){
+ .bar{--gap:0;padding:0;grid-template-columns:minmax(84px,1fr) auto minmax(112px,1fr)}
+ .bar nav button,#minimap,#settings{width:28px;height:28px}
+ .exports{border:0;padding:0;margin:0}
+}
+@media(max-width:560px){
+ .heading h2{font-size:14px}
+ small{font-size:12px}
+ #pair{gap:13px}
+ main{padding-top:5px}
+ #note{font-size:13px;margin-top:5px}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Encounter Coordinator local preview</h1>
+<div class="bar" inert>
+<div class="launcher">
+<button id="minimap" data-tip="Toggle addon · Right-click for settings" aria-label="Simulated minimap button, toggle the active addon window. Right-click for settings."><canvas width="80" height="80"></canvas></button>
+<button id="settings" hidden data-tip="Open addon settings" aria-label="Open addon settings">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button>
+<button id="assistant" aria-label="Raid assistant for Arden Vale" aria-controls="viewer" aria-pressed="false" data-tip="Promote Arden Vale to assistant">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 20c0-4 3-6.5 7-6.5l2 .2M13 17l6.4-6.4a1.8 1.8 0 0 1 2.6 2.6l-6.4 6.4-3.5.9zM18 12l2.5 2.5"/></svg></button>
+<button id="handoff" aria-label="Pass raid lead" aria-controls="pair" data-tip="Pass raid lead to Arden Vale">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 5 3 4-6 4 6 5-3-2 8H5zM4 18h16m-3.5-3.5L20 18l-3.5 3.5"/></svg></button>
+</div>
+<nav aria-label="Preview client">
+<button data-view="leader" aria-pressed="true" aria-label="Raid leader" data-tip="Raid leader">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 8 11l4-7 4 7 5-4.5L19 17H5ZM6 20h12"/></svg></button>
+<button data-view="both" aria-pressed="false" aria-label="Both views" data-tip="Both views">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M12 4v16"/></svg></button>
+<button data-view="viewer" aria-pressed="false" aria-label="Raid member" data-tip="Raid member">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.7" r="4.1"/><path d="M4.5 20c.2-4.2 3.1-6 7.5-6s7.3 1.8 7.5 6"/></svg></button>
+</nav>
+<div class="controls">
+<label class="fight" data-tip="Simulate boss fight">
+<input type="checkbox" id="lock" aria-label="Simulate boss fight">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 16.5-11-10L3 3l3.5.5 10 11m-3 3 4-4M16 16l5 5M9 16l-6 5m3.5-7.5 4 4M14 8l3.5-4.5L21 3l-.5 3.5L16 11M7.5 14.5 10 12"/></svg></label>
+<button id="restart" aria-label="Restart preview" data-tip="Restart preview · Clear edits">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.2 8.2 0 1 1 .5 5M4 4v6h6"/></svg></button>
+<div class="exports" hidden>
+<button id="copyMap" aria-label="Copy map" data-tip="Copy map">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>
+<button id="downloadMap" aria-label="Save PNG" data-tip="Save PNG">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+</div>
+</div>
+</div>
+</header>
+<main>
+<p id="note" role="status">Loading board…</p>
+<p id="warning" role="alert"></p>
+<div id="readySim" hidden role="group" aria-label="Simulated member ready check">
+<span>Arden Vale · Ready check</span><button data-reply="ready">Ready</button><button data-reply="notready">Not ready</button>
+</div>
+<div id="pair" data-view="leader">
+<section id="leader">
+<div class="heading"><h2><span class="role">Leader</span> <small>Arden Ash</small></h2><button class="focus">Enlarge</button></div>
+<div class="stage"><div class="pad"><canvas aria-label="Raid leader board" hidden></canvas><button class="open" hidden>Open leader board</button></div></div>
+<input type="range" class="pan" aria-label="Pan leader board horizontally" value="0" hidden>
+</section>
+<section id="viewer" hidden>
+<div class="heading"><h2><span class="role">Member</span> <small>Arden Vale · Group 1</small></h2><button class="focus">Enlarge</button></div>
+<div class="stage"><div class="pad"><canvas aria-label="Raid member board" hidden></canvas><button class="open" hidden>Open raider board</button></div></div>
+<input type="range" class="pan" aria-label="Pan raider board horizontally" value="0" hidden>
+</section>
+</div>
+<footer>
+<span id="simulation">Local simulation</span>
+<span id="result" role="status"></span>
+</footer>
+</main>
+<dialog id="saveMapDialog">
+<p>Right-click the image to copy it, or choose Save PNG. <button id="closeImage">Close</button></p>
+<img id="mapPreview" alt="Current boss positioning map">
+</dialog>
+<script>
+/*FENGARI_RUNTIME*/
+</script>
+<script>
+(() => {
+"use strict";
+const query=s=>document.querySelector(s);
+const pair=query("#pair"), report=err=>{
+    console.error(err);
+    query("#warning").textContent="Preview error. "+String(err);
+};
+window.addEventListener("error",e=>report(e.message));
+window.addEventListener("unhandledrejection",e=>report(e.reason));
+let messageTimer;
+function feedback(s){
+    clearTimeout(messageTimer);
+    query("#result").textContent=s;
+    messageTimer=setTimeout(()=>{query("#result").textContent=""},3500);
+}
+const panels=[null,...["#leader","#viewer"].map((selector,index)=>{
+    const section=query(selector);
+    return {id:index+1,section,canvas:section.querySelector("canvas"),pad:section.querySelector(".pad"),
+            open:section.querySelector(".open"),nodes:new Map(),edits:new Map(),hits:[],dirty:true,state:{}};
+})];
+const sides=panels.slice(1);
+let active=panels[1],action;
+const media=/*WOW_MEDIA*/;
+const images=new Map(),loading=new Map(),tints=new Map();
+/*PORTRAIT_LINKS*/
+const displayTable=/*PORTRAIT_TABLE*/;
+const displayNames=new Map(),remoteFaces=new Map(),friendlyFaces=new Set();
+for(const [boss,row] of Object.entries(displayTable)){
+    if(row.friendly)friendlyFaces.add(row.faces[row.friendly-1]);
+    row.faces.forEach((d,i)=>displayNames.set(d,row.names?.[i]||String(boss).padStart(2,"0")));
+    row.forms?.forEach((d,i)=>displayNames.set(d,row.formNames[i]));
+}
+function portrait(display){
+    if(!navigator.onLine)return;
+    const url=portraitURL(display);
+    if(!url)return;
+    if(!remoteFaces.has(display)){
+        const img=new Image();
+        img.referrerPolicy="no-referrer";
+        img.onload=()=>{for(const v of sides)v.dirty=true};
+        img.onerror=()=>{remoteFaces.set(display,null)};
+        remoteFaces.set(display,img);
+        img.src=url;
+    }
+    const img=remoteFaces.get(display);
+    return img?.naturalWidth?img:null;
+}
+function drawPortrait(c,display,x,y,w,h,view){
+    // The portrait provider serves browser-only images. Keep the exported PNG
+    // independent of all network images by redrawing with named local markers.
+    const img=!view.localOnly&&portrait(display);
+    c.save();
+    c.beginPath();c.arc(x+w/2,y+h/2,w*.448,0,Math.PI*2);c.clip();
+    c.fillStyle="#191518";c.fillRect(x,y,w,h);
+    if(img){
+        const ratio=Math.max(w/img.width,h/img.height);
+        c.drawImage(img,x+(w-img.width*ratio)/2,y+(h-img.height*ratio)/2,img.width*ratio,img.height*ratio);
+        view.linked=true;
+    }else if(friendlyFaces.has(display)){
+        // The offline preview has no access to the client's friendly NPC portrait.
+        c.fillStyle="#05362f";c.fillRect(x,y,w,h);
+        c.textAlign="center";c.textBaseline="middle";c.font=font(h*.52,false,true);
+        c.fillStyle="#adffe5";c.fillText(displayNames.get(display).slice(0,1),x+w/2,y+h*.48,w*.65);
+    }else{
+        c.drawImage(images.get("ui/enemy"),x,y,w,h);
+        const name=displayNames.get(display)||"";
+        const short=/^\d+$/.test(name)?name:name.split(" ").map(s=>s[0]).join("");
+        c.textAlign="center";c.textBaseline="middle";c.font=font(h*.27,false,true);
+        c.fillStyle="#130b08ef";c.fillRect(x,y+h*.55,w,h*.34);
+        c.fillStyle="#fff0ca";c.fillText(short,x+w/2,y+h*.72,w*.62);
+    }
+    c.restore();
+}
+function textureKey(atlas){
+    if(typeof atlas==="number")return "spells/"+atlas;
+    if(!atlas||typeof atlas!=="string")return "";
+    if(atlas==="UI-LFG-RoleIcon-Tank")return "ui/tank";
+    if(atlas==="UI-LFG-RoleIcon-Healer")return "ui/healer";
+    if(atlas==="UI-LFG-RoleIcon-DPS")return "ui/dps";
+    if(/^Mark[1-8]$/.test(atlas))return "marks/"+atlas.slice(4);
+    return atlas.replaceAll("\\","/").toLowerCase().replace(/^.*\/media\//,"").replace(/\.tga$/,"");
+}
+async function decodeTexture(key){
+    const source=media[key];
+    if(source.startsWith("tga:")){
+        // UI art uses the exact addon sprites. Decode the bottom-up BGRA
+        // pixels into the browser's native texture representation.
+        const bytes=Uint8Array.from(atob(source.slice(4)),c=>c.charCodeAt(0));
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+        const tga=new Uint8Array(await new Response(stream).arrayBuffer());
+        const width=tga[12]+tga[13]*256,height=tga[14]+tga[15]*256;
+        const canvas=document.createElement("canvas");
+        canvas.width=width;canvas.height=height;
+        const ctx=canvas.getContext("2d"),pixels=ctx.createImageData(width,height);
+        for(let p=18+tga[0],y=height-1;y>=0;y--){
+            for(let x=0,i=y*width*4;x<width;x++,i+=4,p+=4){
+                pixels.data[i]=tga[p+2];pixels.data[i+1]=tga[p+1];
+                pixels.data[i+2]=tga[p];pixels.data[i+3]=tga[p+3];
+            }
+        }
+        ctx.putImageData(pixels,0,0);
+        return canvas;
+    }
+    const img=new Image();
+    img.src=source;
+    await img.decode();
+    return img;
+}
+function requestTexture(key){
+    if(loading.has(key))return loading.get(key);
+    const task=decodeTexture(key).then(img=>{
+        images.set(key,img);
+        for(const panel of sides)panel.dirty=true;
+    });
+    loading.set(key,task);
+    return task;
+}
+function texture(n,view){
+    const key=n.key;
+    if(!Object.hasOwn(media,key))return null;
+    const image=images.get(key);
+    if(!image){
+        view.waiting.push(requestTexture(key));
+        return null;
+    }
+    if(n.vr==null||n.vr===1&&n.vg===1&&n.vb===1)return image;
+    const tint=[key,n.vr,n.vg,n.vb].join(":");
+    if(tints.has(tint))return tints.get(tint);
+    const out=document.createElement("canvas");
+    out.width=image.width;out.height=image.height;
+    const ctx=out.getContext("2d");
+    ctx.drawImage(image,0,0);
+    ctx.globalCompositeOperation="multiply";
+    ctx.fillStyle=rgb(n.vr,n.vg,n.vb);
+    ctx.fillRect(0,0,out.width,out.height);
+    ctx.globalCompositeOperation="destination-in";
+    ctx.drawImage(image,0,0);
+    tints.set(tint,out);
+    return out;
+}
+const probe=document.createElement("canvas").getContext("2d");
+const font=(size,serif,bold)=>(bold?"bold ":"")+size+'px "Segoe UI",system-ui,sans-serif';
+const plain=text=>String(text||"").replace(/\|c[\da-f]{8}|\|r/gi,"").replaceAll("|n","\n");
+const rgb=(r,g,b)=>"rgb("+[r*255,g*255,b*255]+")";
+window.ecMeasure=(text,size,serif,bold)=>{
+    probe.font=font(size,serif,bold);
+    let width=0;
+    for(const line of plain(text).split("\n"))width=Math.max(width,probe.measureText(line).width);
+    return width;
+};
+const layers={BACKGROUND:0,BORDER:1,ARTWORK:2,OVERLAY:3,HIGHLIGHT:4};
+const compare=(a,b)=>a.z-b.z||a.id-b.id;
+window.ecNode=function(client,id,parent,kind,layer,level,sub,shown,enabled,alpha,w,h,scale,
+      anchor,relative,point,dx,dy,x2,y2,lx,ly,ex,ey,thick,r,g,b,a,text,size,align,atlas,action,name,
+      serif,bold,valign,wrap,spacing,maxLines,wheel,u1,u2,v1,v2,rotation,vr,vg,vb,va,hover,shadow){
+    const view=panels[client];
+    const n={id,parent,kind,layer,level,sub,shown,enabled,alpha,w,h,scale,anchor,relative,point,
+      dx,dy,x2,y2,lx,ly,ex,ey,thick,r,g,b,a,text,size,align,atlas,action,name,serif,bold,valign,
+      wrap,spacing,maxLines,wheel,u1,u2,v1,v2,rotation,vr,vg,vb,va,hover,shadow,key:textureKey(atlas)};
+    view.nodes.set(id,n);
+    if(action==="window")view.window=id;
+    if(action==="surface")view.surface=id;
+    view.dirty=true;
+};
+window.ecInput=function(client,id,multi,limit,bytes,focus,start,end,selection,left,right,top,bottom,enter,inline){
+    panels[client].nodes.get(id).edit={multi,limit,bytes,focus,start,end,selection,left,right,top,bottom,enter,inline};
+};
+window.ecCheck=show=>{query("#readySim").hidden=!show};
+for(const button of document.querySelectorAll("[data-reply]")){
+    button.onclick=()=>dispatch("readyReply",member.id,0,0,button.dataset.reply);
+}
+const assistant=query("#assistant"),handoff=query("#handoff");
+let leader=panels[1],member=panels[2],shownAssistant;
+function showRanks(){
+    // A numbered client always belongs to the same player. The view buttons
+    // and section IDs follow the roles, even after a second transfer.
+    const next=panels[2].state.leader?panels[2]:panels[1];
+    const switched=leader!==next;
+    if(!switched&&shownAssistant===member.state.assistant)return;
+    leader=next;
+    member=panels[3-leader.id];
+    shownAssistant=member.state.assistant;
+    if(switched){
+        leader.section.id="leader";
+        member.section.id="viewer";
+        pair.prepend(leader.section);
+        active=pair.dataset.view==="viewer"?member:leader;
+    }
+    for(const v of sides){
+        const role=v===leader?"Leader":v.state.assistant?"Assistant":"Member";
+        const rank=role.toLowerCase();
+        v.section.dataset.client=v.id;
+        v.section.querySelector(".role").textContent=role;
+        v.section.querySelector("small").textContent=v.state.player+(v===member?" · Group 1":"");
+        v.canvas.setAttribute("aria-label","Raid "+rank+" board");
+        v.open.textContent="Open "+rank+" board";
+        v.section.querySelector(".pan").setAttribute("aria-label","Pan "+rank+" board horizontally");
+        const view=query("button[data-view="+v.section.id+"]");
+        view.dataset.tip="Raid "+rank;
+        view.setAttribute("aria-label",view.dataset.tip);
+        if(switched){
+            v.section.hidden=pair.dataset.view!=="both"&&pair.dataset.view!==v.section.id;
+            v.dirty=true;
+        }
+    }
+    const name=member.state.player;
+    assistant.setAttribute("aria-label","Raid assistant for "+name);
+    assistant.setAttribute("aria-pressed",String(shownAssistant));
+    assistant.dataset.tip=shownAssistant?"Demote "+name+" to member":"Promote "+name+" to assistant";
+    handoff.dataset.tip="Pass raid lead to "+name;
+    query("#readySim span").textContent=name+" · Ready check";
+}
+window.ecState=function(client,mode,name,subtitle,tank,healer,dps,boss,phase,small,live,locked,covered,options,icon,scale,positions,minimapChoice,isAssistant,editing,isLeader,player){
+    const v=panels[client];
+    v.frame=options||v.window;
+    v.minimapIcon=icon;
+    v.state={mode,name,subtitle,tank:!!tank,healer:!!healer,dps:!!dps,
+        boss,phase,small:!!small,live,locked,covered:!!covered,settings:!!options,minimap:!!icon,scale,positions,minimapChoice,
+        assistant:!!isAssistant,editing:!!editing,leader:!!isLeader,player,client};
+};
+window.ecChat=function(client,message){
+    const v=panels[client];
+    if(!v.chat){
+        v.chat=document.createElement("aside");
+        v.chat.className="chat";
+        v.chat.setAttribute("role","status");
+        v.section.append(v.chat);
+    }
+    const heading=document.createElement("strong");
+    heading.textContent="Simulated chat";
+    v.chat.replaceChildren(heading,plain(message).replace(/^Encounter Coordinator  /gm,""));
+    v.chat.hidden=false;
+};
+const anchorPoint=(name,w,h)=>[name.includes("LEFT")?0:name.includes("RIGHT")?w:w/2,
+                               name.includes("TOP")?0:name.includes("BOTTOM")?h:h/2];
+function bounds(n,view){
+    if(n.epoch===view.epoch)return n;
+    const parent=n.parent?bounds(view.nodes.get(n.parent),view):null;
+    n.zoom=(parent?.zoom??1)*n.scale;
+    n.visible=n.shown&&(parent?.visible??true);
+    n.inWindow=n.id===view.frame||parent?.inWindow;
+    n.opacity=n.alpha*(parent?.opacity??1);
+    n.z=n.layer?(parent?.level??0)*100+(layers[n.layer]??0)*16+n.sub:n.level*100;
+    n.width=n.w*n.zoom;n.height=n.h*n.zoom;
+    n.x=n.y=0;
+    if(n.anchor){
+        const target=n.relative===n.parent?parent:bounds(view.nodes.get(n.relative),view);
+        const [sx,sy]=anchorPoint(n.anchor,n.width,n.height), [ax,ay]=anchorPoint(n.point,target.width,target.height);
+        n.x=target.x+ax-sx+n.dx*n.zoom;
+        n.y=target.y+ay-sy-n.dy*n.zoom;
+        if(n.x2!=null){
+            n.width=target.x+target.width+n.x2*n.zoom-n.x;
+            n.height=target.y+target.height-n.y2*n.zoom-n.y;
+        }
+    }
+    n.epoch=view.epoch;
+    return n;
+}
+
+
+function drawFont(c,n,x,y,w,h){
+    const size=(n.size||13)*n.zoom;
+    c.font=font(size,n.serif,n.bold);
+    const base=c.fillStyle;
+    const lines=[{runs:[],width:0}];
+    let line=lines[0],color=base,strong=false;
+    for(const piece of n.text.split(/(\|c[\da-f]{8}|\|r|\|n|\n)/gi)){
+        if(!piece)continue;
+        if(/^\|c/i.test(piece)){
+            color="#"+piece.slice(4);strong=color.toLowerCase()==="#eac07e";
+        }else if(piece==="|r"){
+            color=base;strong=false;
+        }else if(piece==="\n"||piece==="|n"){
+            line={runs:[],width:0};lines.push(line);
+        }else{
+            const face=font(size,n.serif,n.bold||strong);
+            c.font=face;
+            for(const text of n.wrap?piece.match(/\S+\s*|\s+/g)||[]:[piece]){
+                const width=c.measureText(text).width;
+                if(n.wrap&&line.width>0&&line.width+width>w){
+                    line={runs:[],width:0};lines.push(line);
+                }
+                line.runs.push({text,width,color,face});
+                line.width+=width;
+            }
+        }
+    }
+    if(n.maxLines>0)lines.length=Math.min(lines.length,n.maxLines);
+    const step=size*1.2+(n.spacing||0)*n.zoom,total=step*(lines.length-1)+size;
+    let cy=y+(n.valign==="TOP"?0:n.valign==="BOTTOM"?h-total:(h-total)/2)+size*.54;
+    c.textBaseline="middle";c.textAlign="left";
+    for(const row of lines){
+        const span=Math.min(w,row.width);
+        let cx=x+(n.align==="RIGHT"?w-span:n.align==="CENTER"?(w-span)/2:0);
+        const ratio=row.width>w?w/row.width:1;
+        for(const run of row.runs){
+            c.font=run.face;
+            const width=run.width*ratio;
+            if(n.shadow>0){
+                c.fillStyle="rgba(0,0,0,"+n.shadow+")";c.fillText(run.text,cx+.75,cy+.75,width+.1);
+            }
+            c.fillStyle=run.color;c.fillText(run.text,cx,cy,width+.1);
+            cx+=width;
+        }
+        cy+=step;
+    }
+}
+function drawTexture(c,n,x,y,w,h,view){
+    if(n.key.startsWith("portrait/"))return drawPortrait(c,Number(n.key.slice(9)),x,y,w,h,view);
+    if(!n.atlas){
+        if(n.r!=null)c.fillRect(x,y,w,h);
+        return;
+    }
+    const img=texture(n,view);
+    if(!img){
+        if(!Object.hasOwn(media,n.key)){
+            // Class atlases are provided by the game. Only class initials are
+            // simulated. The board uses the same terrain and markers as the addon.
+            const initial=n.key.split("-").at(-1).slice(0,1).toUpperCase();
+            c.font="bold "+h*.72+"px Verdana,sans-serif";
+            c.textAlign="center";c.textBaseline="middle";c.fillStyle="#f0d3a5";
+            c.fillText(initial,x+w/2,y+h*.52,w);
+        }
+        return;
+    }
+    const u=n.u1??0,v=n.v1??0,du=(n.u2??1)-u,dv=(n.v2??1)-v;
+    const transform=n.rotation!=null||du<0||dv<0;
+    if(transform){
+        c.save();c.translate(x+w/2,y+h/2);
+        if(n.rotation!=null){c.rotate(-n.rotation);c.scale(Math.SQRT1_2,Math.SQRT1_2)}
+        c.scale(du<0?-1:1,dv<0?-1:1);
+        x=-w/2;y=-h/2;
+    }
+    c.drawImage(img,u*img.width,v*img.height,du*img.width,dv*img.height,x,y,w,h);
+    if(transform)c.restore();
+}
+const encoder=new TextEncoder();
+const byteOffset=(s,index)=>encoder.encode(s.slice(0,index)).length;
+const stringOffset=(s,byte)=>byte<0?s.length:new TextDecoder().decode(encoder.encode(s).slice(0,byte)).length;
+function editControl(view,n,win){
+    const opts=n.edit;
+    let el=view.edits.get(n.id);
+    if(!el||!!opts.multi!==(el.tagName==="TEXTAREA")){
+        el?.remove();
+        el=document.createElement(opts.multi?"textarea":"input");
+        if(!opts.multi)el.type="text";
+        el.spellcheck=false;
+        view.pad.append(el);
+        view.edits.set(n.id,el);
+        el.oninput=()=>{
+            const info=view.nodes.get(n.id).edit;
+            let chars=Array.from(el.value);
+            if(info.limit>0)chars=chars.slice(0,info.limit);
+            if(info.bytes>0)while(chars.length&&encoder.encode(chars.join("")).length>info.bytes)chars.pop();
+            const text=chars.join("");
+            if(text!==el.value)el.value=text;
+            dispatch("edit",view.id,byteOffset(text,el.selectionStart),0,text,n.id);
+        };
+        el.onkeydown=e=>{
+            if(e.key==="Escape"||e.key==="Enter"&&(!opts.multi||e.ctrlKey||e.metaKey)
+                ||el.classList.contains("search")&&["ArrowUp","ArrowDown"].includes(e.key)){
+                e.preventDefault();e.stopPropagation();
+                dispatch("inputKey",view.id,0,0,e.key,n.id);
+            }
+        };
+        el.onfocus=()=>{if(!el.syncing)dispatch("inputKey",view.id,0,0,"focus",n.id)};
+        el.onblur=()=>{if(!el.syncing)dispatch("inputKey",view.id,0,0,"blur",n.id)};
+        if(opts.inline)el.cancelInline=()=>dispatch("inputKey",view.id,0,0,"Escape",n.id);
+    }
+    el.syncing=true;el.hidden=false;
+    el.classList.toggle("inline",!!opts.inline);
+    el.classList.toggle("search",n.name==="Search encounters");
+    el.setAttribute("aria-label",n.name||"Edit text");
+    if(el.value!==n.text)el.value=n.text||"";
+    const px=100/win.width,py=100/win.height;
+    const factor=n.zoom*view.canvas.clientWidth/win.width;
+    Object.assign(el.style,{
+        left:(n.x-win.x)*px+"%",top:(n.y-win.y)*py+"%",width:n.width*px+"%",height:n.height*py+"%",
+        color:n.r!=null?rgb(n.r,n.g,n.b):"var(--ink)",
+        padding:[opts.top,opts.right,opts.bottom,opts.left].map(v=>(v||1)*(opts.inline?factor:1)+"px").join(" "),
+        font:font(Math.max(opts.inline?8:12,(n.size||14)*factor),n.serif,n.bold)
+    });
+    if(opts.focus&&!view.section.hidden&&document.activeElement!==el)el.focus({preventScroll:true});
+    if(opts.selection!=null&&opts.selection!==el.selectionId){
+        el.selectionId=opts.selection;
+        el.setSelectionRange(stringOffset(el.value,opts.start),stringOffset(el.value,opts.end));
+    }
+    el.syncing=false;
+}
+function paint(view){
+    if(!view.dirty||!view.frame)return;
+    view.epoch=(view.epoch??0)+1;
+    view.dirty=false;
+    view.waiting=[];
+    const win=bounds(view.nodes.get(view.frame),view);
+    view.canvas.hidden=!win.visible;view.open.hidden=win.visible;
+    if(!view.state.settings&&view.chat)view.chat.hidden=true;
+    const drawing=[],hits=[],wheels=[],edits=[];
+    view.hits=hits;view.wheels=wheels;
+    for(const n of view.nodes.values()){
+        bounds(n,view);
+        if(!n.visible||!n.inWindow)continue;
+        if(n.layer)drawing.push(n);
+        else if(n.action&&n.action!=="window"&&n.enabled)hits.push(n);
+        if(n.wheel)wheels.push(n);
+        if(n.edit)edits.push(n);
+    }
+    for(const [id,el] of view.edits)if(!view.nodes.get(id)?.visible||!view.nodes.get(id).inWindow){
+        el.syncing=true;el.hidden=true;el.syncing=false;
+    }
+    if(!win.visible)return;
+    hits.sort(compare);wheels.sort(compare);
+    const dpr=Math.max(1.5,Math.min(2,devicePixelRatio||1));
+    const canvas=view.canvas,W=Math.round(dpr*win.width),H=Math.round(dpr*win.height);
+    if(canvas.width!==W||canvas.height!==H){
+        canvas.width=W;canvas.height=H;
+        view.section.style.setProperty("--natural-width",win.width+"px");
+        view.section.style.setProperty("--ratio",win.w/win.h);
+        view.section.style.setProperty("--scale",win.zoom);
+    }
+    const c=canvas.getContext("2d",{alpha:false});
+    view.drawing=drawing.sort(compare);
+    view.linked=false;
+    paintLayers(view,c,win,W,H);
+    for(const n of edits)editControl(view,n,win);
+}
+function paintLayers(view,c,win,W,H){
+    c.setTransform(W/win.width,0,0,H/win.height,0,0);
+    c.clearRect(0,0,win.width,win.height);
+    c.imageSmoothingQuality="high";
+    for(const n of view.drawing){
+        const x=n.x-win.x,y=n.y-win.y,w=n.width,h=n.height;
+        const alpha=n.opacity*(n.a??1)*(n.va??1);
+        if(alpha<=0)continue;
+        c.globalAlpha=alpha;
+        c.strokeStyle=c.fillStyle=n.r!=null?rgb(n.r,n.g,n.b):"#d5dbe0";
+        if(n.kind==="Line"){
+            const p=view.nodes.get(n.parent);
+            c.lineWidth=(n.thick||1)*n.zoom;
+            c.beginPath();
+            c.moveTo(p.x-win.x+n.lx*n.zoom,p.y-win.y+n.ly*n.zoom);
+            c.lineTo(p.x-win.x+n.ex*n.zoom,p.y-win.y+n.ey*n.zoom);
+            c.stroke();
+        }else if(n.kind==="FontString"&&n.text)drawFont(c,n,x,y,w,h);
+        else if(n.kind==="Texture")drawTexture(c,n,x,y,w,h,view);
+    }
+}
+function canExport(v){
+    return !v.canvas.hidden&&v.nodes.get(v.surface)?.visible&&!v.state.covered&&!v.state.settings;
+}
+const minimap=query("#minimap"),settings=query("#settings"),miniCanvas=minimap.querySelector("canvas");
+let lastIcon;
+function renderMinimap(){
+    const icon=active.nodes.get(active.minimapIcon);
+    if(icon===lastIcon)return;
+    lastIcon=icon;
+    minimap.hidden=!icon;
+    settings.hidden=!!icon;
+    if(icon){
+        const img=images.get(icon.key);
+        const c=miniCanvas.getContext("2d");
+        c.clearRect(0,0,miniCanvas.width,miniCanvas.height);
+        c.globalAlpha=icon.alpha;
+        if(img)c.drawImage(img,0,0,miniCanvas.width,miniCanvas.height);
+    }
+}
+function render(){
+    showRanks();
+    for(const view of sides)paint(view);
+    renderMinimap();
+    const caption=active.state.positions?"Simulated positions · "+active.state.positions+" of 2":"Local simulation";
+    if(query("#simulation").textContent!==caption)query("#simulation").textContent=caption;
+    const available=canExport(active);
+    query(".exports").hidden=!available;
+    query("#copyMap").disabled=query("#downloadMap").disabled=!available||!!active.waiting?.length;
+}
+let copyRequested;
+function dispatch(...args){
+    if(!action)return;
+    try{
+        action(...args);
+        render();
+        // Leave the Lua callback before asking the print canvas to render.
+        // This still runs synchronously in the original click.
+        if(copyRequested){
+            const v=copyRequested;
+            copyRequested=null;
+            saveMap(true,v);
+        }
+    }catch(error){copyRequested=null;report(error)}
+}
+const markNames=["Star","Circle","Diamond","Triangle","Moon","Square","Cross","Skull"];
+function widgetName(view,n){
+    if(n.action==="surface")return "Board";
+    if(n.name)return plain(n.name);
+    let label="";
+    for(const child of view.nodes.values())if(child.parent===n.id&&child.visible){
+        if(child.text)return plain(child.text);
+        if(child.key.startsWith("marks/"))label=markNames[Number(child.key.slice(6))-1];
+        else if(child.key)label=child.key.split("/").at(-1);
+    }
+    return label;
+}
+function visibleWidgets(id=leader.id){
+    const v=panels[id],r=v.canvas.getBoundingClientRect(),win=v.nodes.get(v.frame);
+    if(!win||!win.visible||v.section.hidden)return [];
+    const sx=r.width/win.width,sy=r.height/win.height;
+    return v.hits.filter(n=>available(v,n)).map(n=>({
+        name:widgetName(v,n),kind:n.kind,action:n.action,
+        x:r.left+(n.x-win.x)*sx,y:r.top+(n.y-win.y)*sy,width:n.width*sx,height:n.height*sy
+    }));
+}
+const hitAt=(list,x,y)=>list.findLast(n=>x>=n.x&&y>=n.y&&x<n.x+n.width&&y<n.y+n.height);
+const available=(v,n)=>n.action!=="block"&&hitAt(v.hits,n.x+n.width/2,n.y+n.height/2)===n;
+function position(v,e){
+    const r=v.canvas.getBoundingClientRect(),frame=v.nodes.get(v.frame),s=v.nodes.get(v.surface)||frame;
+    const x=frame.x+(e.clientX-r.left)*frame.width/r.width;
+    const y=frame.y+(e.clientY-r.top)*frame.height/r.height;
+    const hit=hitAt(v.hits,x,y),wheel=hitAt(v.wheels,x,y);
+    return {hit,wheel,x:(x-s.x)/s.zoom,y:(y-s.y)/s.zoom};
+}
+let pending=null;
+function cancel(){
+    if(!pending)return;
+    const v=pending.v;
+    pending=null;v.motion=null;
+    dispatch("cancel",v.id);
+}
+function hover(v,hit){
+    v.canvas.style.cursor=hit?.action==="pick"?(v.state.editing?"grab":hit.kind==="Button"?"pointer":"help"):hit?.action==="button"?"pointer":
+        hit?.action==="hover"?"help":hit?.action==="surface"&&v.state.editing?"crosshair":"default";
+    const next=hit?.id;
+    if(v.over===next)return;
+    const old=v.nodes.get(v.over);
+    v.over=next;
+    if(hit?.hover||old?.hover)dispatch("hover",v.id,0,0,"",next||0);
+}
+function selectView(mode){
+    cancel();
+    pair.dataset.view=mode;
+    active=mode==="viewer"?member:leader;
+    for(const b of document.querySelectorAll("[data-view][aria-pressed]")){
+        b.setAttribute("aria-pressed",b.dataset.view===mode);
+    }
+    for(const v of sides){
+        v.section.hidden=mode!=="both"&&mode!==v.section.id;
+        v.section.classList.remove("expanded");
+        v.section.querySelector(".focus").textContent="Enlarge";
+        v.dirty=true;
+    }
+    render();
+}
+for(const btn of document.querySelectorAll("[data-view][aria-pressed]")){
+    btn.onclick=()=>selectView(btn.dataset.view);
+}
+document.addEventListener("pointerdown",e=>{
+    // Switching clients or closing the board cancels a draft before the
+    // browser can blur the field. In-addon navigation runs its own handler.
+    if(e.target.closest("header,.focus"))document.activeElement?.cancelInline?.();
+},true);
+for(const v of sides){
+    const el=v.canvas,stage=v.section.querySelector(".stage"),pan=v.section.querySelector(".pan");
+    const updatePan=()=>{
+        const overflow=stage.scrollWidth-stage.clientWidth;
+        pan.hidden=overflow<2;
+        pan.max=overflow;
+        pan.value=stage.scrollLeft;
+        const win=v.nodes.get(v.frame);
+        if(win&&win.visible)for(const [id,node] of v.edits)if(!node.hidden)editControl(v,v.nodes.get(id),win);
+    };
+    pan.oninput=()=>{stage.scrollLeft=Number(pan.value)};
+    stage.onscroll=updatePan;
+    const resize=new ResizeObserver(updatePan);
+    resize.observe(stage);resize.observe(el);
+    el.oncontextmenu=e=>e.preventDefault();
+    el.onpointerdown=e=>{
+        if(!e.isPrimary||pending||![0,2].includes(e.button))return;
+        active=v;
+        const {hit,x,y}=position(v,e);
+        if(document.activeElement?.cancelInline&&(!hit||hit.action==="surface"||hit.action==="block")){
+            e.preventDefault();
+            document.activeElement.blur();
+            return;
+        }
+        if(!hit||hit.action==="block"||hit.action==="hover")return;
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        v.motion=null;
+        pending={v,hit,x,y,moved:false,id:e.pointerId,key:e.button===2?"RightButton":"LeftButton"};
+        if(hit.action!=="button")dispatch("down",v.id,x,y,pending.key,hit.id);
+        if(hit.action==="pick"&&v.state.editing)el.style.cursor="grabbing";
+    };
+    el.onpointermove=e=>{
+        const {hit,x,y}=position(v,e);
+        if(pending&&pending.id===e.pointerId&&pending.v===v&&pending.hit.action!=="button"){
+            if(!pending.moved&&Math.hypot(x-pending.x,y-pending.y)>3){
+                pending.moved=true;
+                if(pending.hit.hover){hover(v,null);if(v.state.editing)el.style.cursor="grabbing"}
+            }
+            v.motion={x,y};
+        }else if(!pending){
+            if(hit?.action==="surface")v.motion={x,y};
+            else if(v.nodes.get(v.over)?.action==="surface")v.motion={x:-1,y:-1};
+            hover(v,hit);
+        }
+    };
+    el.onpointerleave=()=>{
+        if(!pending){hover(v,null);v.motion={x:-1,y:-1}}
+    };
+    el.onpointerup=e=>{
+        if(!pending||pending.id!==e.pointerId||pending.v!==v)return;
+        const {hit,x,y}=position(v,e),req=pending;
+        pending=null;v.motion=null;
+        if(req.hit.action==="button"){
+            if(req.hit.id===hit?.id&&req.key==="LeftButton")dispatch("button",v.id,x,y,req.key,hit.id);
+        }else{
+            const click=!req.moved&&req.key==="LeftButton"&&req.hit.id===hit?.id&&Math.hypot(x-req.x,y-req.y)<=3;
+            dispatch("up",v.id,x,y,req.key,click?req.hit.id:0);
+        }
+        if(!el.hidden)hover(v,position(v,e).hit);
+        else hover(v,null);
+    };
+    el.onpointercancel=el.onlostpointercapture=()=>{if(pending?.v===v)cancel()};
+    el.addEventListener("wheel",e=>{
+        const {wheel}=position(v,e);
+        if(wheel&&!e.ctrlKey){
+            e.preventDefault();
+            // Paged lists reuse frames. Refresh hover even when the pointer
+            // stays over the same frame and its displayed spell changes.
+            if(v.nodes.get(v.over)?.hover)hover(v,null);
+            dispatch("wheel",v.id,e.deltaY,0,"",wheel.id);
+            if(!pending&&!el.hidden)hover(v,position(v,e).hit);
+        }
+    },{passive:false});
+    v.open.onclick=()=>{active=v;dispatch("toggle",v.id)};
+    const focus=v.section.querySelector(".focus");
+    focus.onclick=()=>{
+        if(pair.dataset.view==="both"){
+            selectView(v.section.id);
+            if(!window.matchMedia("(max-width:1000px)").matches)return;
+        }
+        const expanded=v.section.classList.toggle("expanded");
+        focus.textContent=expanded?"Fit board":"Enlarge";
+    };
+}
+
+
+function reactionLayer(v){
+    // The presenter receives reactions without a clickable launcher. A
+    // floating texture sits directly on the layer, menu art inside buttons.
+    for(const n of v.nodes.values()){
+        if(!n.key.startsWith("ui/emote"))continue;
+        const parent=v.nodes.get(n.parent);
+        if(parent?.kind==="Frame")return parent.id;
+        if(parent?.name==="Reactions")return parent.parent;
+    }
+}
+function mapImage(v){
+    const {name,subtitle}=v.state;
+    const out=document.createElement("canvas");
+    out.width=1600;out.height=980;
+    const c=out.getContext("2d",{alpha:false});
+    c.fillStyle="#08090b";c.fillRect(0,0,1600,980);
+    c.textBaseline="middle";
+    c.font=font(34,false,true);c.fillStyle="#f5e7c9";
+    c.fillText(name,30,41,560);
+    const right=Math.min(560,c.measureText(name).width);
+    c.font=font(24,false,false);c.fillStyle="#ced7de";
+    c.fillText(subtitle,right+56,42,365);
+    let edge=1572;
+    for(const role of ["DPS","Healer","Tank"]){
+        const key=role.toLowerCase();
+        if(!v.state[key])continue;
+        c.font=font(21,false,true);
+        edge-=Math.ceil(c.measureText(role).width);
+        c.fillStyle="#d4dfe3";c.fillText(role,edge,42);
+        edge-=45;
+        const icon=images.get("ui/"+key);
+        if(icon)c.drawImage(icon,edge,21,38,38);
+        edge-=24;
+    }
+    // Render a committed page so even an active selection or another
+    // editor's unfinished drag cannot leak into the pasted image.
+    const id=action("printBoard",v.id);
+    if(!id)return;
+    // Lua reuses the print frames across encounters. Recalculate children
+    // even when only their parent moved or was hidden on this pass.
+    v.epoch++;
+    const root=bounds(v.nodes.get(id),v);
+    const drawing=[];
+    for(const n of v.nodes.values()){
+        if(!n.layer)continue;
+        for(let p=n.parent;p;p=v.nodes.get(p)?.parent){
+            if(p!==id)continue;
+            if(bounds(n,v).visible)drawing.push(n);
+            break;
+        }
+    }
+    drawing.sort(compare);
+    const local=document.createElement("canvas");
+    local.width=out.width;local.height=out.height-80;
+    paintLayers({...v,drawing,localOnly:true},local.getContext("2d"),root,local.width,local.height);
+    c.drawImage(local,0,80);
+    return out;
+}
+function saveMap(copy,v=active){
+    if(!canExport(v)||v.waiting.length)return;
+    const picture=mapImage(v);
+    if(!picture)return;
+    if(!copy){
+        const link=document.createElement("a");
+        link.href=picture.toDataURL("image/png");
+        link.download=(v.state.name+"-"+v.state.subtitle).toLowerCase().replace(/[^a-z0-9]+/g,"-")+".png";
+        document.body.append(link);link.click();link.remove();
+        feedback("PNG prepared for download.");
+        return;
+    }
+    const fallback=()=>{
+        query("#mapPreview").src=picture.toDataURL("image/png");
+        const dialog=query("#saveMapDialog");
+        if(!dialog.open)dialog.showModal();
+    };
+    if(!navigator.clipboard?.write||!window.ClipboardItem){fallback();return}
+    try{
+        const blob=new Promise((resolve,reject)=>picture.toBlob(
+            image=>image?resolve(image):reject(Error("PNG unavailable")),"image/png"));
+        navigator.clipboard.write([new ClipboardItem({"image/png":blob})]).then(()=>feedback("Map copied."),fallback);
+    }catch{fallback()}
+}
+window.ecCopyBoard=id=>{
+    const v=panels[id];
+    if(v!==leader||!v.state.editing)return;
+    if(v.waiting.length){feedback("Map loading. Try again in a moment.");return}
+    copyRequested=v;
+};
+query("#copyMap").onclick=()=>saveMap(true);
+query("#downloadMap").onclick=()=>saveMap(false);
+query("#closeImage").onclick=()=>query("#saveMapDialog").close();
+minimap.onclick=()=>dispatch("minimap",active.id,0,0,"LeftButton");
+minimap.oncontextmenu=e=>{
+    e.preventDefault();
+    dispatch("minimap",active.id,0,0,"RightButton");
+};
+minimap.onpointerenter=()=>dispatch("minimapHover",active.id,0,0,"OnEnter");
+minimap.onpointerleave=()=>dispatch("minimapHover",active.id,0,0,"OnLeave");
+settings.onclick=()=>dispatch("settings",active.id);
+assistant.onclick=()=>{
+    cancel();
+    dispatch("assistant",member.id,member.state.assistant?0:1);
+};
+handoff.onclick=()=>{
+    cancel();
+    dispatch("handoff",leader.id);
+};
+query("#lock").checked=false;
+query("#lock").onchange=()=>{
+    dispatch("lock",leader.id);
+    query("#note").textContent=query("#lock").checked
+        ?"Sharing paused. The raid member can review received phases until the fight ends.":"";
+};
+query("#restart").onclick=()=>location.reload();
+window.addEventListener("blur",cancel);
+window.addEventListener("keydown",e=>{
+    if(e.target.closest("input,textarea,dialog")||query("dialog[open]"))return;
+    if(e.key==="Escape"){
+        if(pending)cancel();
+        else dispatch("escape",active.id);
+    }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){
+        const button=active.hits.find(n=>available(active,n)&&widgetName(active,n)===(e.shiftKey?"Redo":"Undo"));
+        if(button){e.preventDefault();dispatch("button",active.id,0,0,"LeftButton",button.id)}
+    }
+});
+let last;
+function loop(now){
+    if(now-last>=22){
+        try{
+            for(const v of sides)if(v.motion){
+                action("move",v.id,v.motion.x,v.motion.y);v.motion=null;
+            }
+            action("tick",1,Math.min(.16,(now-last)/1000));
+            render();
+            last=now;
+        }catch(err){report(err);return}
+    }
+    requestAnimationFrame(loop);
+}
+async function initialize(){
+    const sprites=Object.keys(media).filter(key=>key.startsWith("ui/")||key.startsWith("marks/"));
+    await Promise.all(sprites.map(requestTexture));
+    action=fengari.load(/*LUA_BUNDLE*/,"@ECPreview")();
+    let visit="";
+    function useChoice(){
+        const options=new URLSearchParams(location.hash.slice(1));
+        const cleared=options.get("cleared")||"";
+        if(cleared!==visit){
+            visit=cleared;
+            action("visit",leader.id,0,0,cleared);
+        }
+        const icon=Number(options.get("icon")),boss=Number(options.get("boss"));
+        if(Number.isInteger(icon)&&icon>=1&&icon<=30)action("icon",active.id,icon);
+        if(Number.isInteger(boss)&&boss>=1&&boss<=13)action("openBoss",leader.id,boss);
+        const picker=options.get("picker");
+        if(["gallery","list","spotlight"].includes(picker))dispatch("picker",leader.id,0,0,picker);
+        if(location.hash==="#handoff"){
+            selectView("both");
+            dispatch("handoff",leader.id);
+        }
+    }
+    useChoice();
+    addEventListener("hashchange",useChoice);
+    if(location.hash==="#roster")selectView("both");
+    render();
+    await Promise.all(sides.flatMap(v=>v.waiting||[]));
+    render();
+    window.ecPreviewWidgets=visibleWidgets;
+    window.ecPreviewText=(id=leader.id)=>[...panels[id].nodes.values()].filter(n=>n.visible&&n.kind==="FontString"&&n.text).map(n=>plain(n.text));
+    window.ecPreviewStatus=()=>action("status",1);
+    window.ecPreviewInfo=(id=leader.id)=>({...panels[id].state});
+    window.ecPreviewTokens=(id=leader.id)=>action("tokens",id);
+    // Ignore the audience's static smiley and the icons in its ten buttons.
+    window.ecPreviewReactions=(id=leader.id)=>{
+        const v=panels[id],layer=reactionLayer(v);
+        if(!layer||v.section.hidden||v.canvas.hidden)return [];
+        return v.drawing.filter(n=>n.parent===layer&&n.key.startsWith("ui/emote"))
+            .map(n=>({icon:n.key,x:n.x,y:n.y,opacity:n.opacity}));
+    };
+    query("#note").textContent="";
+    last=performance.now();
+    query(".bar").inert=false;
+    requestAnimationFrame(loop);
+}
+window.ecPreviewReady=initialize().catch(report);
+})();
+</script>
+</body>
+</html>
