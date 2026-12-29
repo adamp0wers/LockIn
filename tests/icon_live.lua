@@ -1,0 +1,426 @@
+-- Exercise custom icon names through real saved plans, live packets and client
+-- redraws. Editors change a token's alias without changing its identity.
+return function(World,test,eq)
+    local function rename(c,index,name)
+        c.app:edit(function(_,page) page.tokens[index].alias=name end)
+    end
+
+    local function current(c)
+        local _,page=c.app:display()
+        return assert(page)
+    end
+
+    local function synced(l,g)
+        local body=l.app:storedBody()
+        eq(l.EC.Wire.encode(l.app.plan),body,"presenter's saved layout")
+        eq(g:body(),body,"viewer did not receive the latest layout")
+        eq(g.EC.Wire.encode(g.app.net.remote.plan),body,"viewer's decoded layout")
+    end
+
+    local function checkAlias(c,index,expected)
+        eq(current(c).tokens[index].alias,expected,"icon name on client "..c.id)
+        local u=c.app.window
+        if u and u.frame:IsVisible() then
+            eq(u.canvas.page.tokens[index].alias,expected,"icon name on the displayed page")
+            local f=u.canvas.markers[index]
+            eq(f.ecAlias,expected,"cached icon name on client "..c.id)
+            if expected then
+                assert(f.text:IsVisible(),"custom icon name was not drawn")
+                eq(f.text:GetText(),expected)
+            end
+        end
+    end
+
+    test("nameplates stay on the map and leave attached symbols and arrow handles clickable",function()
+        local w=World.new(1,"SOLO")
+        local c=w:add(1)
+        local u=c:cmd("map")
+        local B=c.EC.Board
+        c.app:edit(function(_,page)
+            page.tokens={
+                {kind="t",num=1,x=19,y=19,alias="Northwest tank"},
+                {kind="A",anchor=1,x=45,y=19},
+                {kind="d",num=1,x=701,y=366,alias="South side"},
+                {kind="h",num=1,x=350,y=160,alias="West heal squad"},
+            }
+        end)
+        local page=current(c)
+        for _,id in ipairs({1,3,4}) do
+            local t=page.tokens[id]
+            local x,y,width,height=B.aliasRect(page,id,nil,t.x,t.y)
+            assert(x>=2 and x+width<=B.W-2 and y>=2 and y+height<=B.H-2)
+            eq(B.hitToken(page,x+width/2,y+height/2),id)
+            eq(u.canvas.markers[id].ecLeft,x-t.x+17)
+        end
+        local mx,my=B.tokenPoint(page,2)
+        assert(my<=19)
+        eq(B.hitToken(page,mx,my),2)
+        for _,id in ipairs({1,4}) do
+            local t=page.tokens[id]
+            local ax,ay=B.arrowSpan(page,{anchor=id,x=t.x,y=t.y,tx=t.x+125,ty=t.y+89})
+            assert(ax and ay)
+            eq(B.hitToken(page,ax,ay),nil,"caption covers the arrow handle")
+        end
+    end)
+
+    test("a raider sees a marked friendly portrait move by its caption before mouse-up",function()
+        local w=World.new(2,"RAID")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd("map")
+        u:navigate("map",9)
+        local B=l.EC.Board
+        l.app:edit(function(_,page)
+            local bear=page.tokens[3]
+            assert(B.finish(page,{op="N",kind="A",x=bear.x,y=bear.y}))
+        end)
+        u.action:click()
+        w:advance(1.6)
+        local before=g:body()
+        local page=current(l)
+        local x,y=B.tokenPoint(page,3)
+        local left,top,width,height=B.aliasRect(page,3,nil,x,y)
+        local sx,sy=left+width/2,top+height/2
+        l:down(sx,sy)
+        l:cursor(sx+76,sy-41)
+        w:advance(.65)
+        local canvas=g.app.window.canvas
+        local f=canvas.markers[3]
+        eq(g:body(),before)
+        eq(f.ecX,x+76)
+        eq(f.ecY,y-41)
+        eq(f.text:GetText(),"Ala'ro")
+        assert(f.ecFriendly)
+        local mx,my=B.tokenPoint(current(g),4,canvas.current)
+        eq(canvas.markers[4].ecX,mx)
+        eq(canvas.markers[4].ecY,my)
+        l:up(sx+76,sy-41)
+        w:advance(.8)
+        synced(l,g)
+        eq(current(g).tokens[3].x,x+76)
+        eq(current(g).tokens[4].anchor,3)
+    end)
+
+    test("the Move editor broadcasts only saved names and preserves the underlying role on both clients",function()
+        local w=World.new(2,"PARTY")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd()
+        l:drag(180,-12,165,274,.3,u.picks[3])
+        l:cmd("live")
+        w:advance(1.6)
+        local function twice(c)
+            for i=1,2 do
+                c:down(165,274)
+                c:up(165,274)
+                w:advance(.1)
+            end
+        end
+        twice(g)
+        assert(not g.app.window.activeInput,"a viewer opened the icon editor")
+        local original=g:body()
+        twice(l)
+        eq(u.input:GetText(),"D1")
+        u.input:SetText("Unsaved draft")
+        w:advance(.65)
+        eq(g:body(),original)
+        u.input:invoke("OnEscapePressed")
+        w:advance(.65)
+        eq(g:body(),original)
+        twice(l)
+        u.input:SetText("  Left side  ")
+        u.input:invoke("OnEnterPressed")
+        w:advance(.8)
+        synced(l,g)
+        for _,c in ipairs({l,g}) do
+            checkAlias(c,2,"Left side")
+            eq(c.app.window.canvas.markers[2].ecRole,nil)
+            eq(c.EC.Board.roleID(current(c),2),"D1")
+        end
+        twice(l)
+        eq(u.input:GetText(),"Left side")
+        u.input:SetText("")
+        u.input:invoke("OnEnterPressed")
+        w:advance(.8)
+        synced(l,g)
+        eq(g:body(),original)
+        for _,c in ipairs({l,g}) do
+            checkAlias(c,2,nil)
+            local icon=c.app.window.canvas.markers[2]
+            assert(not icon.text:IsShown())
+            eq(icon.glyph:GetText(),"D1")
+        end
+    end)
+
+    test("renaming, moving and clearing a live tank preserves the role number and its arrow",function()
+        local w=World.new(2,"PARTY")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd("map")
+        l:drag(150,-15,125,210,.25,u.picks[1])
+        l:drag(150,-15,285,210,.25,u.picks[1])
+        u.tools.Arrow:click()
+        l:drag(285,210,530,85,.25)
+        u.tools.Move:click()
+        eq(current(l).tokens[3].num,2)
+        eq(current(l).arrows[1].anchor,3)
+        eq(#w.messages,0)
+        u.action:click()
+        w:advance(1.6)
+        synced(l,g)
+        local draft=g.app:storedBody()
+        local previous=g:body()
+        rename(l,3,"East gate")
+        w:advance(.8)
+        assert(g:body()~=previous,"a name-only edit did not publish a new revision")
+        synced(l,g)
+        for _,c in ipairs({l,g}) do
+            checkAlias(c,2,nil)
+            checkAlias(c,3,"East gate")
+            eq(c.EC.Board.roleID(current(c),3),"T2")
+        end
+        local attempted=false
+        g.app:edit(function(_,page)
+            attempted=true
+            page.tokens[3].alias="Not the leader"
+        end)
+        assert(not attempted,"a member acquired editor access")
+        assert(not g.app:saveBaseline())
+        eq(g.app:storedBody(),draft)
+        rename(l,3,"West gate")
+        w:advance(.8)
+        checkAlias(g,3,"West gate")
+        local before=g:body()
+        l:down(285,210)
+        l:cursor(381,257)
+        w:advance(.45)
+        local preview=assert(g.app.net.remote.preview)
+        eq(preview.op,"M")
+        eq(preview.id,3)
+        eq(preview.x,381)
+        eq(g:body(),before,"motion committed before release")
+        checkAlias(g,3,"West gate")
+        local x,y=g.EC.Board.origin(current(g),current(g).arrows[1],preview)
+        eq(x,381)
+        eq(y,257)
+        l:up(435,280)
+        w:advance(.8)
+        synced(l,g)
+        for _,c in ipairs({l,g}) do
+            local page=current(c)
+            eq(page.tokens[3].x,435)
+            eq(page.tokens[3].y,280)
+            eq(page.tokens[3].num,2)
+            eq(page.arrows[1].anchor,3)
+            checkAlias(c,3,"West gate")
+        end
+        rename(l,3,nil)
+        w:advance(.8)
+        synced(l,g)
+        checkAlias(g,3,nil)
+        eq(g.EC.Board.roleID(current(g),3),"T2")
+        local marker=g.app.window.canvas.markers[3]
+        eq(marker.glyph:GetText(),"T2")
+        assert(not marker.text:IsShown(),"old role name stayed visible")
+        u.undo:click()
+        w:advance(.8)
+        checkAlias(g,3,"West gate")
+        eq(current(g).tokens[3].x,435)
+        u.redo:click()
+        w:advance(.8)
+        synced(l,g)
+        checkAlias(g,3,nil)
+        eq(marker.glyph:GetText(),"T2")
+        assert(not marker.text:IsShown())
+        eq(g.app:storedBody(),draft,"live names leaked into the viewer's own draft")
+    end)
+
+    test("boss, player, group, add and attached mark names do not replace their underlying identifiers",function()
+        local w=World.new(2,"RAID")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd()
+        u:navigate("map",11)
+        local B=l.EC.Board
+        local player=w.roster[2]
+        l.app:edit(function(_,page)
+            assert(B.finish(page,{op="N",kind="p",name=player.full,class=player.class,x=110,y=240}))
+            assert(B.finish(page,{op="N",kind="2",x=240,y=240}))
+            assert(B.finish(page,{op="N",kind="a",x=410,y=240}))
+            assert(B.finish(page,{op="N",kind="H",x=410,y=240}))
+            assert(B.finish(page,{op="N",kind="l",text="Stack here",x=575,y=240}))
+        end)
+        local aliases={[2]="Second boss",[5]="Interrupt",[6]="North group",[7]="Left add",[8]="Kill first"}
+        l:cmd("live")
+        w:advance(1.5)
+        l.app:edit(function(_,page)
+            for id,name in pairs(aliases) do page.tokens[id].alias=name end
+        end)
+        w:advance(1.2)
+        synced(l,g)
+        for _,c in ipairs({l,g}) do
+            local page=current(c)
+            for id,name in pairs(aliases) do checkAlias(c,id,name) end
+            eq(c.EC.Board.enemyID(page,2),2)
+            eq(c.EC.Board.findPlayer(page,player.full),5)
+            eq(page.tokens[5].class,player.class)
+            eq(page.tokens[6].kind,"2")
+            eq(page.tokens[7].kind,"a")
+            eq(c.EC.Board.findMark(page,"H"),8)
+            eq(page.tokens[8].anchor,7)
+            eq(page.tokens[9].text,"Stack here")
+        end
+        l:drag(410,240,455,306,.5)
+        w:advance(1)
+        synced(l,g)
+        local page=current(g)
+        eq(page.tokens[7].x,455)
+        eq(page.tokens[8].anchor,7)
+        checkAlias(g,7,aliases[7])
+        checkAlias(g,8,aliases[8])
+        rename(l,5,nil)
+        w:advance(.8)
+        synced(l,g)
+        checkAlias(g,5,nil)
+        eq(current(g).tokens[5].name,player.full)
+        eq(g.EC.Board.findPlayer(current(g),player.full),5)
+    end)
+
+    test("twenty Unicode characters survive live updates and invalid names cannot replace them",function()
+        local w=World.new(2,"PARTY")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd()
+        l.app:edit(function(_,page)
+            assert(l.EC.Board.finish(page,{op="N",kind="l",text="Ordinary label",x=205,y=300}))
+        end)
+        u.action:click()
+        w:advance(1.6)
+        local name=string.rep("東界",10)
+        rename(l,1,name)
+        w:advance(1)
+        synced(l,g)
+        checkAlias(g,1,name)
+        local body,past,revision=g:body(),#l.app.past,g.app.net.remote.rev
+        for _,bad in ipairs({name.."X","Line\nbreak","|cffff0000red|r",string.char(255)}) do
+            rename(l,1,bad)
+            checkAlias(l,1,name)
+            eq(l.app:storedBody(),body)
+        end
+        rename(l,2,"A second label")
+        checkAlias(l,2,nil)
+        w:advance(1)
+        eq(#l.app.past,past)
+        eq(g.app.net.remote.rev,revision)
+        eq(current(g).tokens[2].text,"Ordinary label")
+        synced(l,g)
+        rename(l,1,"Éast, A; B: 1/2")
+        w:advance(.9)
+        synced(l,g)
+        checkAlias(g,1,"Éast, A; B: 1/2")
+    end)
+
+    test("a named icon copies between phases and its private baseline survives a leader reload",function()
+        local w=World.new(2,"PARTY")
+        local l,g=w:add(1),w:add(2)
+        local u=l:cmd()
+        u:navigate("map",13)
+        l:drag(180,-12,179,245,.25,u.picks[2])
+        rename(l,2,"West dispel")
+        assert(l.app:saveBaseline())
+        local saved=l.app.db.baselines[l.app.planKey]
+        eq(#w.messages,0)
+        u.action:click()
+        w:advance(1.8)
+        checkAlias(g,2,"West dispel")
+        assert(l.app:addPhase("Dispel"))
+        w:advance(.9)
+        eq(g.app.net.remote.plan.phaseNames[2],"Dispel")
+        eq(#current(g).tokens,1)
+        eq(g.app.window.canvas.markers[1].ecBossName,"The Wild King")
+        assert(not l.app:loadBaseline(),"a new phase inherited another phase's saved layout")
+        l.app:phase(1)
+        assert(l.app:copyToNext())
+        assert(l.app:saveBaseline())
+        w:advance(.9)
+        synced(l,g)
+        checkAlias(g,2,"West dispel")
+        eq(current(g).phase,2)
+        eq(g.EC.Board.roleID(current(g),2),"H1")
+        rename(l,2,"East dispel")
+        w:advance(.9)
+        checkAlias(g,2,"East dispel")
+        eq(g.app.net.remote.plan.pages[1].tokens[2].alias,"West dispel")
+        eq(l.app.db.baselines[l.app.planKey],saved,"editing changed the saved baseline")
+        local last=g:body()
+        l:cmd("stop")
+        w:advance(1)
+        assert(g.app.net.remote.ended)
+        rename(l,2,"Private change")
+        w:advance(1.6)
+        eq(g:body(),last)
+        checkAlias(g,2,"East dispel")
+        local db=l.app.db
+        local nextWorld=World.new(1,"SOLO")
+        local fresh=nextWorld:add(1,db)
+        fresh:cmd()
+        eq(fresh.app.plan.boss,13)
+        eq(fresh.app.plan.active,2)
+        eq(fresh.app.plan.phaseNames[2],"Dispel")
+        checkAlias(fresh,2,"Private change")
+        assert(fresh.app:loadBaseline())
+        checkAlias(fresh,2,"West dispel")
+        fresh:cmd()
+        fresh:cmd()
+        checkAlias(fresh,2,"West dispel")
+        eq(#nextWorld.messages,0)
+    end)
+
+    test("a late joiner receives complete multi-packet names and closed viewers catch up after a pause",function()
+        local w=World.new(3,"RAID")
+        w.latency=.06
+        local l,g=w:add(1),w:add(2,{autoOpen=false})
+        local u=l:cmd()
+        local names={}
+        l.app:edit(function(_,page)
+            for i=1,16 do
+                local x=64+((i-1)%8)*84
+                local y=i<=8 and 225 or 317
+                assert(l.EC.Board.finish(page,{op="N",kind="d",x=x,y=y}))
+                local index=#page.tokens
+                names[index]=string.rep("東",12).."-"..i
+                page.tokens[index].alias=names[index]
+            end
+        end)
+        assert(#l.app:storedBody()>l.EC.Wire.CHUNK)
+        u.action:click()
+        w:advance(5,.08)
+        assert(not g.app.window,"automatic opening was disabled")
+        synced(l,g)
+        local join=w:add(3)
+        w:advance(10,.08)
+        synced(l,join)
+        for index,name in pairs(names) do
+            checkAlias(join,index,name)
+            checkAlias(g,index,name)
+            eq(join.EC.Board.roleID(current(join),index),"D"..(index-1))
+        end
+        w:lock(true)
+        local before=g:body()
+        local sent=#w.messages
+        rename(l,7,"First assignment")
+        rename(l,7,"Final assignment")
+        rename(l,12,nil)
+        w:advance(2)
+        eq(#w.messages,sent)
+        eq(g:body(),before)
+        checkAlias(join,7,names[7])
+        checkAlias(join,12,names[12])
+        w:lock(false)
+        w:advance(7,.08)
+        g:cmd()
+        for _,c in ipairs({g,join}) do
+            synced(l,c)
+            checkAlias(c,7,"Final assignment")
+            checkAlias(c,12,nil)
+            eq(c.app.window.canvas.markers[12].glyph:GetText(),"D11")
+            checkAlias(c,13,names[13])
+        end
+        eq(w.overBudget,nil)
+    end)
+end

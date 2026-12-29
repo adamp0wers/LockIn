@@ -1,0 +1,34 @@
+# Encounter Coordinator
+
+## Summary
+
+Plan Hyjal Summit pulls in WoW Forever with a shared boss map, role markers, movement arrows and a pinned raid briefing.
+
+## Description
+
+Encounter Coordinator lets the leader show a group where to stand and where to move before a pull. Install version 0.5.2 on each player's client to use all features.
+
+Open the board with `/ec`, `/ecoord` or the minimap button. Click the boss name or use the arrows to move through the 13 Hyjal Summit encounters.
+
+- Open Gallery, List or Spotlight from the boss name. Search for a boss, spell or location. Gallery is the default. The game remembers your last view per character.
+- Inside Hyjal Summit, crossed-out names show defeated encounters reported by your client. The gold check shows the current map. You can open a defeated encounter for review.
+- The leader or a solo author can use **Copy map** to save a marked WoW screenshot before a pull. The optional Windows clipboard helper is separate from the addon.
+- Use **+ Phase** to add a page. Click the active phase to rename it. Save a layout separately for each encounter and phase. Copy it to the next phase or load your saved layout.
+- Place tanks, healers, DPS, individual players and groups. Use boss portraits for named enemies and **Adds** for extra mobs or waves.
+- With **Move** selected, double-click a marker to edit its name in place. Press Enter to save or Escape to cancel. Save a blank name to restore the default.
+- Drag a raid symbol from the toolbar or its menu. Drag across clear ground in **Move** to select several items. Draw movement arrows. Right-click an item to erase it. Undo and redo work while presenting.
+- Drag an ability from the pinned briefing for each landing site. Hover over an ability to inspect its impact and response. Measured effects use the arena’s approximate scale. Illustrative placements with unknown sizes have no measured boundary. On Elder Minderel, the friendly bear Ala’ro is a separate marker.
+- Use **Quick calls → Edit /rw** to change the warning. **Copy /rw** prepares a command for manual sending. Your warning and notes stay on your character.
+- Select **Start live** as group leader to share the board. Current raid assistants can edit at the same time. Other players see markers move and arrows take shape. Pass leadership to continue presenting the same maps without a second ready check.
+- Members and assistants can send one of ten reactions per second. Everyone watching the presentation sees the reaction float up and fade. The leader only receives reactions.
+- Everyone can hover over the group count or click to pin the same roster. Use it to see who has the current board open, who answered the ready check and which addon versions were reported. The version comparison uses replies from this group.
+
+**Start live** also requests a normal WoW ready check when available. A player counts as ready when they have the current live map and phase open and a positive ready-check result. When there is no current check, the count shows who is viewing.
+
+Use the board before the pull or between attempts. The game can pause live updates during an encounter. Assigned markers show the plan. The diagrams have no verified world origins, so automatic player positions are hidden in this build.
+
+Right-click the minimap button for options. Use `/ec settings` if the button is hidden.
+
+## Credits
+
+The Hyjal Summit briefing and starting layouts come from the Trample guide. The 13 arena diagrams were drawn for this addon using the supplied layouts and scale references from Forever Dungeon Routes. In-game spell textures and enemy portraits come from the client. See `Media/Credits.txt` for asset and encounter sources.
