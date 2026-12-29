@@ -1,0 +1,86 @@
+{
+  "Charged Shot": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "push",
+    "impact": "Tank knockback and threat loss",
+    "cue": "Brace against the pillar. The other tank taunts during Charged Shot.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong"
+  },
+  "Ricochet": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 10,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "chain",
+    "count": 4,
+    "impact": "Arrows bounce to nearby players",
+    "cue": "Ranged and healers stay 11 yards apart. Split melee between the two flanks.",
+    "source": "https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong"
+  },
+  "Rain of Arrows": {
+    "origin": "ground",
+    "shape": "circle",
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "dodge",
+    "impact": "Repeated damage in the arrow field",
+    "cue": "Leave the arrow field immediately. Keep your spacing while moving.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong"
+  },
+  "Elune’s Grace": {
+    "origin": "boss",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Sylvestris takes 99% less damage",
+    "cue": "At 80%, switch to Stormwraith. At 60%, bring both bosses together.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong"
+  },
+  "Storm Leap": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 10,
+    "enemy": 2,
+    "intent": "avoid",
+    "pattern": "travel",
+    "impact": "Landing damages and slows players",
+    "cue": "Stay 11 yards apart so the 10-yard splash hits fewer players.",
+    "source": "https://www.wowhead.com/forever/spell=1272959/storm-leap"
+  },
+  "Ruination": {
+    "origin": "player",
+    "shape": "target",
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Delayed Shadow damage on five players",
+    "cue": "Decurse all five marked players before 15 seconds elapse.",
+    "source": "https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-18-2026"
+  },
+  "Rupture": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "A stacking bleed on the tank",
+    "cue": "While Stormwraith fights alone, swap tanks at two to three bleed stacks.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong"
+  },
+  "Lightning Aura": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 10,
+    "enemy": 2,
+    "intent": "avoid",
+    "pattern": "pulse",
+    "impact": "Pulsing damage around Stormwraith",
+    "cue": "Ranged and healers stay over 10 yards away. Heal melee through the pulses.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/sylvestris-dusksong"
+  }
+}

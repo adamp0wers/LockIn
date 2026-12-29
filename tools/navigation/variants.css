@@ -1,0 +1,144 @@
+/* The step row stays below the arena when the floor is docked. */
+.mode2 .dual{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.dual .dock{position:relative;border-left:1px solid #796345;min-width:0}
+.dock>.floorPanel{position:absolute;inset:0}
+:is(.dock,.inset,.floorPop) .compact .floorView{flex:1;container-type:size;padding-bottom:5px}
+:is(.dock,.inset,.floorPop) .compact .floorArt{width:min(100cqw,149.927cqh);overflow:visible}
+:is(.dock,.inset,.floorPop) .compact .floorImg{position:absolute;inset:0;height:100%;object-fit:cover;object-position:top}
+:is(.dock,.inset,.floorPop) .compact .floorList{max-height:30%;flex:none}
+.dock .compact .floorList{max-height:24%}
+.cueStrip{border-top:1px solid #53452e;background:#08090b;min-width:0}
+.steps{display:flex;align-items:center;gap:5px;position:relative;overflow-x:auto;overscroll-behavior-x:contain;background:#050608;padding:5px 11px;border-bottom:1px solid var(--rule)}
+.step{flex:1 0 53px;min-width:0;gap:6px;padding:6px 3px;border-radius:2px}
+.step small,.stepTitle small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.step .spell{width:24px;height:24px}
+.step[aria-pressed=true]{background:#342817;border-color:#b59156;color:var(--bright)}
+.step[aria-pressed=true] small{color:inherit}
+.step[aria-pressed=true]::after{content:"";position:absolute;bottom:-6px;width:26px;height:2px;background:var(--gold)}
+.cueText{display:grid;grid-template-columns:34px minmax(150px,20%) 1fr 34px;min-height:84px;gap:18px;padding:10px 13px}
+.cueText .iconOnly{background:#121418;border-color:#363a40;color:var(--cream)}
+.stepTitle{min-width:0;line-height:1.25}
+.stepTitle h3{color:var(--gold);margin-top:3px;font-size:17px}
+.stepDetail{border-left:1px solid #434039;padding:2px 0 2px 19px;min-width:0}
+.cueNotes{right:10px;top:10px;max-height:calc(100% - 20px);width:min(360px,calc(100% - 20px));z-index:9}
+.dual .cueNotes{right:calc(35.714% + 10px)}
+
+/* Compact topics and independent floating windows use the same dark surface. */
+.popupTools,.focusStrip{padding:6px 12px;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;font-size:14px;background:#08090b}
+.popupTools{border-bottom:1px solid var(--rule)}
+.focusStrip{border-bottom:1px solid var(--rule);justify-content:safe center}
+.focusStrip .subtle{margin:0 10px 0 4px}
+.focusStrip img{width:17px;height:17px}
+.popupTools button,.focusStrip button{padding:6px 10px;flex:none}
+.popup,.inset,.calloutRail{position:absolute;color:var(--ink);background:#08090bf7;border:1px solid #625640;box-shadow:0 0 0 1px #000b,0 5px 19px #0009;border-radius:4px}
+.popup{overflow:hidden;display:flex;flex-direction:column;line-height:1.42;user-select:text;cursor:default}
+.popup .barTitle,.floatHead{background:#111316;border-bottom:1px solid #39372f;flex:none;gap:7px;padding:3px 5px 3px 14px;min-height:39px}
+.popup h3{gap:8px;line-height:1.2;font-size:16px}
+.popup .barTitle svg:not(button svg){color:var(--gold)}
+.popup>.scroll{min-height:0;overflow-y:auto;padding:13px 15px 15px;overscroll-behavior:contain}
+.popup .scroll>ul li:first-child{margin-top:0}
+.popup .scroll>ul li:last-child{margin-bottom:0}
+
+.popup .spellRow+.spellRow{margin-top:12px}
+.popup .spellRow>.spell{width:26px}
+.popup .noteLabel textarea{min-height:66px;height:8em;resize:none}
+
+/* Role markers point to their current instructions. The spell list remains
+   reachable even when a boss has more abilities than fit beside the map. */
+.calloutRail{left:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;flex-direction:column;gap:4px;padding:6px;max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:2}
+.railButton{width:36px;height:36px;padding:0;flex:none}
+.railButton .spell{width:27px}
+.railButton[aria-pressed=true]{border-color:var(--gold);background:var(--accent);color:var(--bright)}
+.railButton .spell:hover{filter:brightness(1.18)}
+.calloutRail i{height:1px;width:28px;background:#494439;margin:2px 0;flex:none}
+.leaderLine path{stroke:#ffe09b;stroke-width:1.7;fill:none;filter:drop-shadow(0 1px 1px #000)}
+.callout{width:clamp(254px,29cqw,336px);max-height:min(72%,390px)}
+.callout.role0{border-color:#709fc4}
+.callout.role1{border-color:#6baf82}
+.callout.role2{border-color:#c5836b}
+.callout h3 .spell{width:23px;height:23px}
+.inset{right:14px;top:14px;width:min(42cqw,430px);height:min(calc(100% - 28px),455px);overflow:hidden;cursor:default}
+
+/* Draggable windows. Size and position constraints match arrange()'s margin. */
+.floating{width:clamp(225px,24.5cqw,310px);max-height:min(67%,365px);font-size:14px}
+.floating.front{z-index:3;border-color:#b3925e;box-shadow:0 0 0 1px #000b,0 6px 22px #000b}
+.floatHead{padding-left:6px;user-select:none}
+.floatHead>[data-grip]{min-width:0;flex:1;align-self:stretch;gap:7px;color:var(--gold);cursor:grab;touch-action:none}
+.floatHead>[data-grip]:active{cursor:grabbing}
+.floatHead>[data-grip]>svg:first-child{color:#878984;margin-right:3px}
+.front .floatHead{background:#201c16;border-color:#56472e}
+.front .floatHead h3{color:var(--bright)}
+.floorPop{width:min(58cqw,522px);height:calc(100% - 30px);max-height:520px}
+.floorPop>.floorPanel{flex:1}
+.floorPop .floorTop>svg{display:none}
+.floorPop .floorTop .selectWrap{width:100%}
+
+/* Ring sectors, labels and center all use the 340-unit SVG's center. */
+
+.wheel{position:absolute;transform:translate(-50%,-50%);width:min(calc(55.5cqw - 16px),clamp(285px,34cqw,366px));aspect-ratio:1;isolation:isolate;container-type:inline-size;cursor:default;border-radius:50%}
+.wheelShape{width:100%;height:100%;position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 4px 10px #000c)}
+.wheelShape path{fill:#0a0c0efa;stroke:#917547;stroke-width:1.1;cursor:pointer}
+.wheelShape path:is(.lit,:hover,:focus-visible){fill:#47341c;stroke:var(--bright);stroke-width:2;outline:0}
+.wheelChoice,.wheel .hub{position:absolute;transform:translate(-50%,-50%);flex-direction:column;gap:1.25cqw}
+.wheelChoice{display:flex;align-items:center;pointer-events:none;white-space:nowrap;font-size:max(9px,4.25cqw);line-height:1.15;font-weight:600;color:#f2eadb}
+.wheelChoice svg{color:var(--gold);width:6.6cqw;height:6.6cqw}
+.wheelChoice.lit,.wheelChoice.lit svg{color:#ffdfa1}
+.wheel .hub{left:50%;top:50%;width:35%;height:35%;border:1px solid #a88a55;border-radius:50%;font-size:4.2cqw;color:var(--link);background:#070809}
+.wheel .hub:hover{background:#161c21;color:white}
+.hub img{width:13cqw;height:13cqw}
+.quickPanel{width:clamp(305px,36cqw,395px);left:16px;top:16px;max-height:calc(100% - 32px)}
+
+@container (max-width:750px){
+    .popup,.popup .prepText,.popup .spellRow strong,.popup .callList strong{font-size:13px}
+    .popup h3{font-size:14px}
+    .popup>.scroll{padding:9px 11px 11px}
+    .popup .barTitle,.floatHead{min-height:30px;padding-block:1px}
+    .popup .iconOnly{width:27px;height:27px}
+    .calloutRail{left:6px;padding:3px;gap:3px;max-height:calc(100% - 12px)}
+    .railButton{width:30px;height:30px}
+    .railButton .spell{width:23px}
+    .inset{right:7px;top:7px;width:min(68cqw,340px);height:calc(100% - 14px)}
+    .floating{width:min(47cqw,240px);max-height:76%}
+    .floorPop{width:min(78cqw,390px);height:calc(100% - 20px);max-height:none}
+    .quickPanel{top:8px;left:8px;max-height:calc(100% - 16px);width:min(62cqw,292px)}
+    .callout{width:min(255px,calc(100% - 60px));max-height:62%}
+    :is(.inset,.floorPop) .compact .floorList{display:none}
+    .floorPop .floorTop{padding:3px 6px}
+}
+@container (max-width:465px){
+    .floating:not(.floorPop){width:calc(50% - 16px);max-height:70%}
+    .floatHead>[data-grip]{gap:4px}
+    .floatHead>[data-grip] svg:first-child{display:none}
+    .floating h3{font-size:13px}
+    .floating .roleDetail h4{font-size:14px}
+    .floating .spellRow{display:block}
+    .floating .spellRow img{float:left;margin-right:8px}
+    .quickPanel{width:calc(100% - 16px)}
+    .inset{width:calc(100% - 60px)}
+    .callout{max-height:53%}
+    .popup .noteLabel textarea{height:6em}
+}
+@container (max-width:609px){
+    .leaderLine{display:none}
+}
+@media(max-width:920px){
+    .popupTools,.focusStrip{gap:3px;padding:4px 7px;justify-content:start}
+    .popupTools button,.focusStrip button{font-size:13px;padding:6px 8px}
+    .focusStrip .subtle{display:none}
+    .cueText{gap:12px;padding:10px}
+}
+@media(max-width:750px){
+    .mode2 .dual{grid-template-columns:minmax(0,1fr)}
+    .dual .dock{border-left:0;border-top:1px solid var(--rule)}
+    .dock>.floorPanel{position:relative;height:clamp(236px,60vw,352px)}
+    .dock .compact .floorList{display:flex;overflow-x:auto;max-height:none}
+    .dock .bossLink{width:auto;white-space:nowrap;flex:none}
+    .cueText{grid-template-columns:30px minmax(0,1fr) 30px;gap:9px}
+    .stepTitle{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
+    .stepTitle h3{margin:0;font-size:15px}
+    .stepDetail{grid-area:2/1/3/4;border:0;padding:0 4px 5px;font-size:14px}
+    .cueText .iconOnly{width:30px;height:30px}
+    .step{flex-basis:48px;padding:4px 1px}
+    .dual .cueNotes{right:10px;max-height:calc(55cqw - 20px)}
+    .wheelLauncher{min-height:34px;font-size:14px}
+}

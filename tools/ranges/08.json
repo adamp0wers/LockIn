@@ -1,0 +1,82 @@
+{
+  "Lunar Mark": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Dispelling leaves a slowing star",
+    "cue": "Take the mark to the edge behind the raid. Call for a dispel on clear ground.",
+    "source": "https://www.wowhead.com/forever/spell=1271351/lunar-mark"
+  },
+  "Collapsing Star": {
+    "origin": "ground",
+    "shape": "circle",
+    "intent": "avoid",
+    "pattern": "dodge",
+    "impact": "Arcane damage and a 10% slow",
+    "cue": "Step out of the star after the dispel. Keep the raid's path clear of slowing pools.",
+    "source": "https://www.wowhead.com/forever/spell=1271414/collapsing-star"
+  },
+  "Lunar Fire": {
+    "origin": "tank",
+    "shape": "circle",
+    "radius": 20,
+    "inner": 10,
+    "intent": "avoid",
+    "pattern": "pulse",
+    "impact": "Arcane pulses end in a dispel burst",
+    "cue": "Swap tanks. Move over 20 yards from allies before dispel. The burst has a 10-yard radius.",
+    "source": "https://www.wowhead.com/forever/spell=1271100/lunar-venting"
+  },
+  "Starfall": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 3,
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 5,
+    "impact": "Stars strike where players stood",
+    "cue": "Stack behind Anara. As the cast ends, move clockwise together to dodge the 3-yard impacts.",
+    "source": "https://www.wowhead.com/forever/spell=1294728/starfall"
+  },
+  "Lunar Cascade": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 100,
+    "intent": "attention",
+    "pattern": "push",
+    "impact": "Three waves of damage and knockback",
+    "cue": "Top up the raid within 100 yards. Check for clear ground behind you before the hits.",
+    "source": "https://www.wowhead.com/forever/spell=1294848/lunar-cascade"
+  },
+  "Umbral Mark": {
+    "origin": "player",
+    "shape": "circle",
+    "radius": 20,
+    "intent": "avoid",
+    "pattern": "pull",
+    "impact": "Dispel leaves a void with a lethal core",
+    "cue": "Move over 20 yards from the raid before dispel. Run against the void's pull.",
+    "source": "https://www.wowhead.com/forever/spell=1271352/umbral-mark"
+  },
+  "Umbral Fire": {
+    "origin": "tank",
+    "shape": "circle",
+    "radius": 20,
+    "inner": 10,
+    "intent": "avoid",
+    "pattern": "pulse",
+    "impact": "Shadow pulses end in a dispel burst",
+    "cue": "Swap tanks. Move over 20 yards from allies before dispel. The burst has a 10-yard radius.",
+    "source": "https://www.wowhead.com/forever/spell=1271047/umbral-venting"
+  },
+  "Singularity": {
+    "origin": "boss",
+    "shape": "circle",
+    "intent": "avoid",
+    "pattern": "pull",
+    "impact": "A 15-second pull into a lethal center",
+    "cue": "Run away from Anara at the center. Stay on the platform until the pull stops.",
+    "source": "https://www.wowhead.com/forever/spell=1293989/singularity"
+  }
+}

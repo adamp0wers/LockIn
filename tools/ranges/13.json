@@ -1,0 +1,109 @@
+{
+  "Cosmic Wrath": {
+    "origin": "tank",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "travel",
+    "impact": "A Nature bolt hits the active tank",
+    "cue": "Keep the tank healed between animal forms. This cast cannot be interrupted.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king"
+  },
+  "Silken Tomb": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "stack",
+    "impact": "Webs stop five players from acting",
+    "cue": "Stack behind the spider and break the webs together. Free any spirit target first.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king"
+  },
+  "Malignancy": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 60,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Poison damages up to five players",
+    "cue": "Watch players within 60 yards of the King and cleanse poison immediately.",
+    "source": "https://www.wowhead.com/forever/spell=1269624/malignancy"
+  },
+  "Dreadful Screech": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 30,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Fear sends up to five players running",
+    "cue": "Use Tremor Totem or dispel fear on players within 30 yards of the King.",
+    "source": "https://www.wowhead.com/forever/spell=1269585/dreadful-screech"
+  },
+  "Dire Laceration": {
+    "origin": "tank",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "The bleed halves healing received",
+    "cue": "Swap on each bleed. Keep healing the injured tank and watch for Chain Lightning.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king"
+  },
+  "Chain Lightning": {
+    "origin": "tank",
+    "shape": "spread",
+    "intent": "avoid",
+    "pattern": "chain",
+    "count": 4,
+    "impact": "Lightning jumps from the active tank",
+    "cue": "Keep clear of the active tank. Wait for the bolt before crossing to swap.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king"
+  },
+  "Savage Slam": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 15,
+    "intent": "avoid",
+    "pattern": "dodge",
+    "impact": "Impact damages and stuns nearby players",
+    "cue": "After the charge, run more than 15 yards from the landing spot before the slam.",
+    "source": "https://www.wowhead.com/forever/spell=1269868/savage-slam"
+  },
+  "Dreamfall": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 200,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Raid takes Nature damage every 2 sec",
+    "cue": "Keep the whole raid in healing range. Damage pulses continue until the fight ends.",
+    "source": "https://www.wowhead.com/forever/spell=1269185/dreamfall"
+  },
+  "Convoke the Spirits": {
+    "origin": "add",
+    "shape": "circle",
+    "radius": 10,
+    "intent": "avoid",
+    "pattern": "kite",
+    "impact": "Spirits chase players and explode",
+    "cue": "Kite away from the raid. Ranged kill each spirit before its 10-yard blast.",
+    "source": "https://www.wowhead.com/forever/spell=1269508/detonate"
+  },
+  "Wild Form": {
+    "origin": "boss",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "spread",
+    "count": 4,
+    "impact": "The King combines all three forms",
+    "cue": "Spread out, keep the active tank isolated and keep killing Wild Spirits.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/the-wild-king"
+  },
+  "Assimilation": {
+    "origin": "ground",
+    "shape": "circle",
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 3,
+    "impact": "Pools drain players to heal the King",
+    "cue": "Leave green pools immediately. Keep a clear path for players kiting spirits.",
+    "source": "https://www.wowhead.com/forever/spell=1269532/assimilation"
+  }
+}

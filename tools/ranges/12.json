@@ -1,0 +1,72 @@
+{
+  "Breath of Decay": {
+    "origin": "boss",
+    "shape": "cone",
+    "radius": 40,
+    "angle": 90,
+    "intent": "avoid",
+    "pattern": "frontal",
+    "impact": "Nature damage taken rises by 60%",
+    "cue": "Face Nythus away. Only the active tank stands in the 40-yard cone. Swap at two stacks.",
+    "source": "https://www.wowhead.com/forever/spell=1315237/breath-of-decay"
+  },
+  "Emerald Lightning": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 12,
+    "intent": "avoid",
+    "pattern": "chain",
+    "count": 4,
+    "impact": "Lightning jumps from the farthest player",
+    "cue": "Two ranged players stand farthest out, over 12 yards from everyone and each other.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/nythus-the-dreambound"
+  },
+  "Crushing Brambles": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "adds",
+    "count": 5,
+    "impact": "Five players are rooted and take damage",
+    "cue": "Break all five roots. Ranged free the tank and lightning baits without moving in.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/nythus-the-dreambound"
+  },
+  "Crushing Embrace": {
+    "origin": "add",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "The cast kills the trapped player",
+    "cue": "Kill each bramble before its cast finishes. Stuns cannot delay it.",
+    "source": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1"
+  },
+  "Unstable Dream": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 400,
+    "intent": "attention",
+    "pattern": "push",
+    "impact": "Raid knockback and faster mana recovery",
+    "cue": "Leave room behind you to land. Keep both lightning baits in healing range.",
+    "source": "https://www.wowhead.com/forever/spell=1270643/unstable-dream"
+  },
+  "Rootbound Agony": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 200,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Raid takes Nature damage every 2 sec",
+    "cue": "Heal the whole raid through each pulse, including the two distant baits.",
+    "source": "https://www.wowhead.com/forever/spell=1270260/rootbound-agony"
+  },
+  "Dreamless Waking": {
+    "origin": "boss",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Nythus takes double damage for 10 sec",
+    "cue": "Free trapped players first, then use damage cooldowns while Nythus is stunned.",
+    "source": "https://www.wowhead.com/forever/spell=1270648/dreamless-waking"
+  }
+}

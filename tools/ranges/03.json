@@ -1,0 +1,103 @@
+{
+  "Chaos Brand": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "trail",
+    "count": 5,
+    "impact": "The branded tank leaves a trail of fire",
+    "cue": "Walk the fire along the outer edge. Keep the raid's path clear.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/time-lost-battalion"
+  },
+  "Fel Kindling": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 5,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "spread",
+    "count": 5,
+    "impact": "Burning players scorch nearby allies",
+    "cue": "Dispel burning players immediately. Stay over 5 yards from them.",
+    "source": "https://www.wowhead.com/forever/spell=1313151/fel-kindling"
+  },
+  "Metamorphosis": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 8,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "spread",
+    "count": 4,
+    "impact": "Chaos missiles splash nearby players",
+    "cue": "Spread more than 8 yards apart. Taunt Vaelorian back when demon form ends.",
+    "source": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619"
+  },
+  "Curse of the Mountain": {
+    "origin": "player",
+    "shape": "circle",
+    "radius": 10,
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "The curse can root nearby players",
+    "cue": "Decurse immediately. Free anyone rooted within 10 yards before Boulder Toss.",
+    "source": "https://www.wowhead.com/forever/spell=1313153/curse-of-the-mountain"
+  },
+  "Boulder Toss": {
+    "origin": "boss",
+    "shape": "line",
+    "width": 10,
+    "enemy": 2,
+    "intent": "avoid",
+    "pattern": "travel",
+    "impact": "Hits and knocks players back",
+    "cue": "Watch Basaltus turn. Sidestep the boulder's 10-yard-wide path.",
+    "source": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619"
+  },
+  "Avalanche Wave": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 100,
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Knocks the whole raid into the air",
+    "cue": "The wave reaches 100 yards. Check your landing spot for boulders.",
+    "source": "https://www.wowhead.com/forever/spell=1291107/avalanche-wave"
+  },
+  "Arcane Bloom": {
+    "origin": "player",
+    "shape": "circle",
+    "radius": 10,
+    "enemy": 3,
+    "intent": "avoid",
+    "pattern": "dispel",
+    "impact": "The blast damages nearby players",
+    "cue": "Move over 10 yards from everyone before calling for a dispel.",
+    "source": "https://www.wowhead.com/forever/spell=1291143/arcane-bloom"
+  },
+  "Prismatic Aegis": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 6,
+    "enemy": 3,
+    "intent": "attention",
+    "pattern": "patches",
+    "count": 3,
+    "impact": "Astraea shields herself and fires bolts",
+    "cue": "Break Astraea's shield quickly. Each missile hits within 6 yards of impact.",
+    "source": "https://www.wowhead.com/forever/spell=1291152/prismatic-aegis"
+  },
+  "Phasic Rend": {
+    "origin": "raid",
+    "shape": "raid",
+    "enemy": 3,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Tank debuff ends in raid damage",
+    "cue": "Call tank stacks. Top up the raid before the tank's debuff expires.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/time-lost-battalion"
+  }
+}

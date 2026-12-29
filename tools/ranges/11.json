@@ -1,0 +1,107 @@
+{
+  "Tranquility": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 100,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "interrupt",
+    "impact": "Mave heals allies every 2 seconds",
+    "cue": "Interrupt Mave immediately. Her heal reaches allies within 100 yards.",
+    "source": "https://www.wowhead.com/forever/spell=1280634/tranquility"
+  },
+  "Tiger’s Fury": {
+    "origin": "boss",
+    "shape": "target",
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Baelin deals 30% more Physical damage",
+    "cue": "Hunter, use Tranquilizing Shot on Baelin when he gains the buff in cat form.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns"
+  },
+  "Maul": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Baelin's next bear swing hits harder",
+    "cue": "Top up Baelin's tank before Maul. Tank, use a defensive.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns"
+  },
+  "Empowering Roar": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 100,
+    "enemy": 2,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Allies deal 5% more damage per Roar",
+    "cue": "Prepare for heavier tank hits from Council members within 100 yards of Baelin.",
+    "source": "https://www.wowhead.com/forever/spell=1289145/empowering-roar"
+  },
+  "Force of Nature": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 4,
+    "enemy": 3,
+    "intent": "attention",
+    "pattern": "adds",
+    "count": 4,
+    "impact": "Treants sprout after 5 seconds",
+    "cue": "Watch for Treants within 4 yards of the seed by Sendariel's tank. Gather or kite them.",
+    "source": "https://www.wowhead.com/forever/spell=1319550/force-of-nature"
+  },
+  "Hurricane": {
+    "origin": "ground",
+    "shape": "circle",
+    "enemy": 3,
+    "intent": "avoid",
+    "pattern": "dodge",
+    "impact": "Storm slows and deals Nature damage",
+    "cue": "Leave the storm immediately. Keep a clear path around the slowing ground.",
+    "source": "https://www.wowhead.com/forever/spell=1289129/hurricane"
+  },
+  "Barkskin": {
+    "origin": "boss",
+    "shape": "target",
+    "enemy": 3,
+    "intent": "attention",
+    "pattern": "link",
+    "impact": "One ally takes 75% less damage",
+    "cue": "Switch to an unshielded druid. Keep both interrupters on Mave.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns"
+  },
+  "Moonfire": {
+    "origin": "tank",
+    "shape": "circle",
+    "enemy": 4,
+    "intent": "avoid",
+    "pattern": "dispel",
+    "impact": "Dispelling leaves an Arcane pool",
+    "cue": "Dispel Starsong's tank immediately. Move out of the pool left at the tank's feet.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/council-of-thorns"
+  },
+  "Mass Insect Swarm": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 100,
+    "enemy": 4,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Poison deals damage and cuts hit chance",
+    "cue": "Cleanse poison on all five targets. Cover both sides within 100 yards of Starsong.",
+    "source": "https://www.wowhead.com/forever/spell=1289133/mass-insect-swarm"
+  },
+  "Starsurge": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 4,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Arcane damage ignores line of sight",
+    "cue": "Top up Starsong's tank before the hit. Keep the tank clear of Moonfire pools.",
+    "source": "https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/1"
+  }
+}

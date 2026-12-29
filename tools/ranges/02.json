@@ -1,0 +1,53 @@
+{
+  "Mycosis": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Curing the disease leaves mushrooms",
+    "cue": "Move behind the group, clear of its path. Call for a cure once you're out.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/ancient-of-decay"
+  },
+  "Putrefaction": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 5,
+    "intent": "avoid",
+    "pattern": "trail",
+    "count": 4,
+    "impact": "Mushrooms erupt under players",
+    "cue": "Move clockwise together. Stay over 5 yards from each mushroom as it bursts.",
+    "source": "https://www.wowhead.com/forever/spell=1315458/spore-explosion"
+  },
+  "Spore-Scarred": {
+    "origin": "ground",
+    "shape": "circle",
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 6,
+    "impact": "20% more Nature damage taken per stack",
+    "cue": "Avoid old mushroom patches. Stepping on one can give you Mycosis again.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/ancient-of-decay"
+  },
+  "Rotting Breath": {
+    "origin": "boss",
+    "shape": "cone",
+    "radius": 15,
+    "inner": 10,
+    "angle": 120,
+    "intent": "avoid",
+    "pattern": "frontal",
+    "impact": "Nature damage and reduced healing",
+    "cue": "Stay behind the Ancient. Breath reaches 15 yards and cuts healing in the inner 10.",
+    "source": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619"
+  },
+  "Putrid Strike": {
+    "origin": "tank",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Heavy physical hit on the tank",
+    "cue": "Keep the tank topped up. Use a defensive if Breath is reducing healing.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/ancient-of-decay"
+  }
+}

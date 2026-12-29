@@ -1,0 +1,129 @@
+{
+  "Strength of the Moon": {
+    "origin": "boss",
+    "shape": "circle",
+    "enemy": 2,
+    "enemies": [
+      2,
+      3
+    ],
+    "intent": "avoid",
+    "pattern": "split",
+    "impact": "Huntresses gain 15% damage together",
+    "cue": "Tank the Huntresses on opposite sides, about 30 yards apart.",
+    "source": "https://talentsforever.com/raids/hyjal-summit/elder-minderel"
+  },
+  "Glaive": {
+    "origin": "player",
+    "shape": "spread",
+    "enemy": 2,
+    "enemies": [
+      2,
+      3
+    ],
+    "intent": "avoid",
+    "pattern": "chain",
+    "count": 2,
+    "impact": "Physical damage jumps between players",
+    "cue": "Leave gaps so the glaive cannot bounce from one player to the next.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Lucent Beam": {
+    "origin": "ground",
+    "shape": "circle",
+    "enemy": 2,
+    "enemies": [
+      2,
+      3
+    ],
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 2,
+    "impact": "Arcane damage lingers in the light",
+    "cue": "Step out of the light. Tanks, move each Huntress clear so melee can follow.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Lunar Rage": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 12,
+    "enemy": 2,
+    "enemies": [
+      2,
+      3
+    ],
+    "intent": "avoid",
+    "pattern": "pulse",
+    "impact": "Arcane damage pulses every second",
+    "cue": "At 50%, move over 12 yards from the casting Huntress. Switch sides.",
+    "source": "https://www.wowhead.com/forever/spell=1306794/lunar-rage"
+  },
+  "Berserk": {
+    "origin": "add",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "kite",
+    "impact": "The bear hits faster and harder",
+    "cue": "Stun and kite the Druid of the Claw. Kill it before it reaches its target.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Debilitate": {
+    "origin": "add",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "channel",
+    "impact": "Talons drain Ala'ro every 3 seconds",
+    "cue": "Ranged, kill the Talons on both ice platforms while healers restore Ala'ro.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Faerie Fire": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "Tank loses armor and resistances",
+    "cue": "Swap tanks as soon as Faerie Fire lands. The armor loss cannot be dispelled.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Prismatic Affliction": {
+    "origin": "player",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Players get poison, disease or a curse",
+    "cue": "Cleanse Bloom as poison, Wither as disease and Enfeeble as a curse.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  },
+  "Moonfire": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 50,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Up to seven players take Arcane damage",
+    "cue": "Heal affected players within 50 yards of Minderel. This Moonfire cannot be dispelled.",
+    "source": "https://www.wowhead.com/forever/spell=1331079/moonfire"
+  },
+  "Cyclone": {
+    "origin": "boss",
+    "shape": "line",
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "return",
+    "impact": "Stuns and reduces healing by 75%",
+    "cue": "Step aside on the way out. Stay clear until the cyclone returns to Minderel.",
+    "source": "https://www.wowhead.com/forever/spell=1289916/cyclone"
+  },
+  "Crystallize": {
+    "origin": "ally",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Frozen enemies take 25% more Fire damage",
+    "cue": "Focus Minderel while Ala'ro freezes him and the adds. Save Fire spells for the stun.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/elder-minderel"
+  }
+}

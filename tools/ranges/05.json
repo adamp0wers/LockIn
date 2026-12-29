@@ -1,0 +1,64 @@
+{
+  "Unnerving Mist": {
+    "origin": "player",
+    "shape": "circle",
+    "radius": 23,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Fog limits sight to 23 yards",
+    "cue": "Keep a healer within 23 yards of your group as you move through the mist.",
+    "source": "https://www.wowhead.com/forever/spell=1271816/unnerving-mist"
+  },
+  "Mournful Blow": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "push",
+    "impact": "Tank knockback and possible threat loss",
+    "cue": "Tank with your back to the rock. Be ready to taunt after the knockback.",
+    "source": "https://www.wowhead.com/forever/spell=1306438/mournful-blow"
+  },
+  "Beseech the Mists": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 50,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "One Horror spawns at random",
+    "cue": "Scouts, search within 50 yards of the boss and call the Horror. All DPS switch to it.",
+    "source": "https://www.wowhead.com/forever/spell=1315307/beseech-the-mists"
+  },
+  "Renewing Fog": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 30,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "split",
+    "impact": "Nearby Horror heals 10% each second",
+    "cue": "Move Old Gloomlurker over 30 yards from the stationary Horror to stop the healing.",
+    "source": "https://www.wowhead.com/forever/spell=1271865/renewing-fog"
+  },
+  "Writhing Agony": {
+    "origin": "add",
+    "shape": "raid",
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Raid takes Nature damage every 3 sec",
+    "cue": "Send a healer with DPS. Kill the Mist-Forgotten Horror to stop the pulses.",
+    "source": "https://www.wowhead.com/forever/spell=1271867/writhing-agony"
+  },
+  "Gruesome Wail": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 30,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Physical damage within 30 yards",
+    "cue": "Heal players within 30 yards of the boss. Keep the tanks in sight through the fog.",
+    "source": "https://www.wowhead.com/forever/spell=1271848/gruesome-wail"
+  }
+}

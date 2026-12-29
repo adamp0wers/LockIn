@@ -1,0 +1,52 @@
+{
+  "Heaven’s Wrath": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 10,
+    "intent": "avoid",
+    "pattern": "spread",
+    "count": 3,
+    "impact": "Marked players explode after a delay",
+    "cue": "Take each mark to a separate edge. Stay over 10 yards from everyone until it bursts.",
+    "source": "https://www.wowhead.com/forever/spell=1250396/heavens-wrath"
+  },
+  "Entangling Roots": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Roots prevent movement for 9 seconds",
+    "cue": "Dispel roots immediately. Free anyone marked for Wrath first.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/bandalar"
+  },
+  "Force of Nature": {
+    "origin": "add",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "adds",
+    "count": 7,
+    "impact": "Seven Treants join the fight",
+    "cue": "Bring Treants behind Bandalar. Wait for tank threat, then cleave.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/bandalar"
+  },
+  "Wild Slash": {
+    "origin": "boss",
+    "shape": "cone",
+    "radius": 15,
+    "angle": 60,
+    "intent": "avoid",
+    "pattern": "frontal",
+    "impact": "Heavy Nature damage in front",
+    "cue": "Face Bandalar away. Only the tank stands in the 15-yard cone.",
+    "source": "https://wago.tools/db2/SpellTargetRestrictions/csv?build=1.60.1.71619"
+  },
+  "Thorns Aura": {
+    "origin": "boss",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Melee hits hurt the attacker",
+    "cue": "Heal melee through Thorns. Switch to grouped Treants once the tank has threat.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/bandalar"
+  }
+}

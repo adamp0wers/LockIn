@@ -1,0 +1,61 @@
+{
+  "Reeking Miasma": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 8,
+    "intent": "avoid",
+    "pattern": "spread",
+    "count": 3,
+    "impact": "Slows carriers and hurts nearby allies",
+    "cue": "Keep over 8 yards from others. Dip into calm water to wash, then get out.",
+    "source": "https://www.wowhead.com/forever/spell=1298630/reeking-miasma"
+  },
+  "Boiling Scream": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 60,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Physical hit and a 30-second bleed",
+    "cue": "Heal the raid within 60 yards. Keep out of the water until the bubbles stop.",
+    "source": "https://www.wowhead.com/forever/spell=1263086/boiling-scream"
+  },
+  "Rotting Spit": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 10,
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 3,
+    "impact": "Acid impacts leave harmful pools",
+    "cue": "Dodge each 10-yard impact. Stay out of the pools and leave a path to the water.",
+    "source": "https://www.wowhead.com/forever/spell=1263733/rotting-spit"
+  },
+  "Vicious Bite": {
+    "origin": "tank",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "Heavy tank hit and a 20-second bleed",
+    "cue": "Swap tanks after each bite. Keep healing the tank who is still bleeding.",
+    "source": "https://www.wowhead.com/forever/spell=1263129/vicious-bite"
+  },
+  "Kathris emerges": {
+    "origin": "add",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Kathris can revive Gharalis in 30 sec",
+    "cue": "Switch to Kathris at island center. Bring her to 40% health within 30 seconds.",
+    "source": "https://mobalytics.gg/wow-forever/raids/gharalis-the-abyssal-boss-guide"
+  },
+  "Unstable Possession": {
+    "origin": "boss",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Boss deals 5% more and takes 20% more",
+    "cue": "Pick up Gharalis where he fell. Kill him again to bring Kathris back.",
+    "source": "https://www.wowhead.com/forever/spell=1287664/unstable-possession"
+  }
+}

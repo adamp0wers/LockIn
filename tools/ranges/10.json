@@ -1,0 +1,78 @@
+{
+  "Burning Blade": {
+    "origin": "tank",
+    "shape": "circle",
+    "radius": 5,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "pulse",
+    "impact": "Fire splashes around the active tank",
+    "cue": "Stay more than 5 yards from the active tank. Melee, stay behind Stillwind.",
+    "source": "https://www.wowhead.com/forever/spell=1294269/burning-blade"
+  },
+  "Multi-Shot": {
+    "origin": "boss",
+    "shape": "cone",
+    "radius": 40,
+    "angle": 45,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "frontal",
+    "impact": "Bolts hit every second for 4 seconds",
+    "cue": "When Stillwind turns, sidestep the 40-yard cone. Wait for the barrage to end.",
+    "source": "https://www.wowhead.com/forever/spell=1289053/multi-shot"
+  },
+  "Serrated Barb": {
+    "origin": "boss",
+    "shape": "circle",
+    "radius": 100,
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "travel",
+    "impact": "Five players bleed for 15 seconds",
+    "cue": "Heal all five targets within 100 yards of Stillwind. Keep dodging Multi-Shot.",
+    "source": "https://www.wowhead.com/forever/spell=1287976/serrated-barb"
+  },
+  "Chilling Blade": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "focus",
+    "impact": "Frost damage and a stacking slow",
+    "cue": "Tank, start moving early for the wind. Healers, top up the slowed tank.",
+    "source": "https://talentsforever.com/raids/hyjal-summit/tracker-stillwind"
+  },
+  "Pierce Armor": {
+    "origin": "tank",
+    "shape": "target",
+    "enemy": 1,
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "The active tank loses 75% armor",
+    "cue": "The spare tank taunts when the armor loss lands. Keep Stillwind near the center.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/tracker-stillwind"
+  },
+  "Freezing Arrow": {
+    "origin": "ground",
+    "shape": "circle",
+    "radius": 3,
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "patches",
+    "count": 2,
+    "impact": "Traps stun for 6 seconds and leave ice",
+    "cue": "Move over 3 yards from each trap before it arms in 3 seconds. Watch for ice.",
+    "source": "https://www.wowhead.com/forever/spell=1294353/freezing-trap"
+  },
+  "Howling Wind": {
+    "origin": "raid",
+    "shape": "raid",
+    "enemy": 1,
+    "intent": "avoid",
+    "pattern": "push",
+    "impact": "Wind pushes the raid toward the edge",
+    "cue": "Run toward the bird while the push is weak. Turn for the next gust.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/tracker-stillwind"
+  }
+}

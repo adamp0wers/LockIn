@@ -1,0 +1,70 @@
+{
+  "Shriek": {
+    "origin": "boss",
+    "shape": "raid",
+    "intent": "attention",
+    "pattern": "interrupt",
+    "impact": "Shadow damage and a 6-second silence",
+    "cue": "Interrupt every Shriek. Call for backup if your interrupt is on cooldown.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/kathris-the-haunted"
+  },
+  "Tortured Mind": {
+    "origin": "player",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "dispel",
+    "impact": "Curse leads to mind control in 12 sec",
+    "cue": "Remove every curse within 12 seconds. Check the raid for missed targets.",
+    "source": "https://www.method.gg/wow-forever/raids/hyjal-summit/kathris-the-haunted"
+  },
+  "Shrouding Bolt": {
+    "origin": "tank",
+    "shape": "target",
+    "intent": "attention",
+    "pattern": "swap",
+    "impact": "Next Bolt hits twice as hard for 15 sec",
+    "cue": "Swap tanks after every Bolt so the next hit lands on the other tank.",
+    "source": "https://www.wowhead.com/forever/spell=1269404/shrouding-bolt"
+  },
+  "Haunt": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 100,
+    "intent": "attention",
+    "pattern": "pulse",
+    "impact": "Repeated Shadow damage across the raid",
+    "cue": "Heal through the 100-yard pulses. Save extra healing for the later waves.",
+    "source": "https://www.wowhead.com/forever/spell=1269554/haunt"
+  },
+  "Soul Tether": {
+    "origin": "boss",
+    "shape": "circle",
+    "intent": "avoid",
+    "pattern": "dodge",
+    "impact": "Kathris fears nearby players",
+    "cue": "At 30%, 20% and 10%, clear the center before Kathris channels. Tanks move out too.",
+    "source": "https://mobalytics.gg/wow-forever/raids/kathris-the-haunted-boss-guide"
+  },
+  "Soul Rip": {
+    "origin": "player",
+    "shape": "spread",
+    "radius": 5,
+    "intent": "avoid",
+    "pattern": "spread",
+    "count": 5,
+    "impact": "After 5 seconds a pool and soul appear",
+    "cue": "Spread over 8 yards apart along the wall for the 5-yard burst. Step off the pool.",
+    "source": "https://www.wowhead.com/forever/spell=1269557/fractured-soul"
+  },
+  "Fragmented Souls": {
+    "origin": "boss",
+    "shape": "raid",
+    "radius": 100,
+    "intent": "attention",
+    "pattern": "adds",
+    "count": 5,
+    "impact": "Each soul that arrives hurts the raid",
+    "cue": "Stun and kill souls before they reach Kathris. Malady hits everyone within 100 yards.",
+    "source": "https://www.wowhead.com/forever/spell=1270498/soul-tether"
+  }
+}

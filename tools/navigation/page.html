@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://hyjal.cc https://www.method.gg; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Encounter Coordinator · Navigation layouts</title>
+<style>/*STYLE*/</style>
+</head>
+<body data-preview="layouts">
+<nav class="layoutBar" aria-label="Navigation layout">
+  <div class="layoutInner">
+    <div id="patterns" class="patterns"></div>
+    <button type="button" id="help" data-action="help" aria-label="Controls" title="Controls">?</button>
+  </div>
+</nav>
+<main id="app">
+  <section id="workspace" aria-label="Hyjal Summit map">
+    <header id="head"></header>
+    <div id="deck"></div>
+    <div id="content"></div>
+  </section>
+</main>
+<div id="announce" role="status" aria-live="polite" class="sr"></div>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="dialogHead"><h2 id="dialogTitle">Controls</h2><button data-action="closeHelp" aria-label="Close controls">Close</button></div>
+  <div id="helpText"></div>
+</dialog>
+<script type="application/json" id="resources">/*ASSETS*/</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
