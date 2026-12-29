@@ -1,0 +1,12 @@
+{
+  "name": "encounter-coordinator-hyjal-tools",
+  "private": true,
+  "scripts": {
+    "generate": "node import.cjs",
+    "check": "node import.cjs --check"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "sharp": "0.35.6"
+  }
+}
