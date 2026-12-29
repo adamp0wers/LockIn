@@ -1,0 +1,3 @@
+-- Local font selection only. No font files are distributed with this addon.
+local _,EC=...
+EC.useSegoeUI=false

@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="EC_OPEN" header="ENCOUNTERCOORDINATOR" category="ADDONS">
+        EncounterCoordinator_Toggle()
+    </Binding>
+    <Binding name="EC_MAP" category="ADDONS">
+        EncounterCoordinator_OpenMap()
+    </Binding>
+</Bindings>

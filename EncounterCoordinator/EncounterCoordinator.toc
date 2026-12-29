@@ -1,0 +1,51 @@
+## Interface: 16001
+## Title: Encounter Coordinator
+## Notes: Hyjal Summit briefings, boss maps and live positioning for parties and raids.
+## Version: 0.5.2
+## IconTexture: Interface\AddOns\EncounterCoordinator\Media\UI\Choice23.tga
+## AddonCompartmentFunc: EncounterCoordinator_Compartment
+## AddonCompartmentFuncOnEnter: EncounterCoordinator_CompartmentEnter
+## AddonCompartmentFuncOnLeave: EncounterCoordinator_CompartmentLeave
+## SavedVariablesPerCharacter: EncounterCoordinatorDB
+
+Hyjal.lua
+PortraitData.lua
+Portraits.lua
+Board.lua
+Wire.lua
+Merge.lua
+Roster.lua
+Reactions.lua
+Collab.lua
+Live.lua
+Presence.lua
+Versions.lua
+FontConfig.lua
+ArenaPosition.lua
+Canvas.lua
+Common.lua
+Themes.lua
+EncounterCatalog.lua
+RaidProgress.lua
+SpellIcons.lua
+AbilityData.lua
+AbilityHover.lua
+AbilityPatterns.lua
+Window.lua
+Warnings.lua
+Chrome.lua
+Emotes.lua
+Positions.lua
+Workspace.lua
+Viewers.lua
+Gestures.lua
+Selection.lua
+MapCopy.lua
+Picker.lua
+Guide.lua
+Briefing.lua
+Ready.lua
+Main.lua
+Plans.lua
+Handoff.lua
+Launcher.lua
