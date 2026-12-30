@@ -75,3 +75,36 @@ end
 function Win:copyWarning(index,small)
     open(self,index,small,true)
 end
+
+-- ChatFrameUtil.OpenChat replaces the edit box contents. Preserve any
+-- unfinished message, including one in a different chat tab.
+local function hasDraft(box)
+    if not box then return false end
+    local ok,text=pcall(box.GetText,box)
+    return not ok or not EC.Roster.readable(text) or text~=""
+end
+
+function Win:draftWarning(raw)
+    if self.activeInput or self.capturing then return end
+    local text,problem=parse(raw)
+    if not text or text=="" then self:message(problem or "No raid warning set.") return end
+    local api=ChatFrameUtil
+    local active=api and api.GetActiveWindow or ChatEdit_GetActiveWindow
+    local choose=api and api.ChooseBoxForSend or ChatEdit_ChooseBoxForSend
+    local openChat=api and api.OpenChat or ChatFrame_OpenChat
+    local command=PREFIX..text
+    if openChat then
+        local box=active and active()
+        local target=choose and choose() or box
+        if hasDraft(box) or (target~=box and hasDraft(target)) then
+            self:message("Finish or cancel your current chat draft first.")
+            return
+        end
+        -- Only open the editor. Enter and Escape belong to the player.
+        local ok,result=pcall(openChat,command,target and target.chatFrame)
+        if ok and result~=false then return end
+    end
+    -- The offline preview has no game chat. Keep the exact command visible.
+    self:dialog("Raid warning draft",command,255,nil,true)
+    self.dialogHint:SetText("Chat unavailable. Press Ctrl+C to copy this draft.")
+end

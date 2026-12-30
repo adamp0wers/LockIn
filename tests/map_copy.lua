@@ -1,5 +1,5 @@
--- Exercise the real button, OnUpdate and screenshot events with a local
--- function in each simulated WoW client. No screen or clipboard access.
+-- Run all map-copy interactions in the Lua fixture. A spy counts any
+-- attempted native screenshot, without accessing a screen or clipboard.
 return function(World,test,eq)
     local function hook(c)
         local calls={}
@@ -33,12 +33,12 @@ return function(World,test,eq)
         return false
     end
 
-    -- These are the sample locations and RGB values used by MarkedMap.cs.
-    -- Derive them from screen dimensions, independently of the frame anchors.
+    -- Compare physical screen coordinates at different UI and board scales.
+    -- Only the boss, phase and map belong inside the frame the player snips.
     local function checkCard(c,view)
         local sw,sh=c.screenW,c.screenH
-        local s=math.min(sw/784,sh/504)
-        local l,t=(sw-720*s)/2,(sh-440*s)/2
+        local s=math.min(sw/768,sh/548)
+        local l,t=(sw-720*s)/2,(sh-512*s)/2
         local function rectangle(widget,left,top,width,height)
             local x,y,w,h=widget:box()
             near(x,left)
@@ -47,45 +47,60 @@ return function(World,test,eq)
             near(h,height)
         end
         assert(view.frame:IsVisible() and view.frame.mouse and not view.canvas.surface.mouse)
+        assert(view.frame.keyboard and view.frame.propagate)
         rectangle(view.frame,0,0,sw,sh)
+        rectangle(view.sheet,l,t,720*s,512*s)
         rectangle(view.card,l,t,720*s,440*s)
         rectangle(view.canvas.surface,l,t+40*s,720*s,400*s)
-        local colors={T={16,218,202},G={255,173,26},P={174,79,255}}
-        local centers={6,22,38,682,698,714}
-        local expected={}
-        for row,order in ipairs({"TGPPTG","GPTTPG"}) do
-            for i,x in ipairs(centers) do
-                expected[#expected+1]={x=x,y=row==1 and -14 or 454,color=colors[order:sub(i,i)]}
-            end
-        end
-        local matte
+        eq(view.keys:GetText(),"Win+Shift+S")
+        assert(view.hint:GetText():find("gold frame",1,true))
+        assert(view.paste:GetText():find("Ctrl+V",1,true))
+        eq(view.done.caption:GetText(),"Done")
+        local matte,rim,escape
+        local controls={view.keys,view.hint,view.paste,view.done}
         for _,f in ipairs(c.widgets) do
             if f:IsVisible() and f.kind=="Texture" and f:GetParent()==view.frame then
                 rectangle(f,0,0,sw,sh)
-                for i=1,3 do eq(f.color[i],0) end
-                eq(f.color[4],1)
+                assert(f.color and f.color[4]==1 and f.alpha==1,"the board must be covered")
                 matte=true
-            elseif f:IsVisible() and f:GetParent()==view.card and f.kind=="Texture" and f.layer=="ARTWORK" then
-                local x,y,w,h=f:box()
-                local match
-                for _,m in ipairs(expected) do
-                    if math.abs((x+w/2-l)/s-m.x)<.001 and math.abs((y+h/2-t)/s-m.y)<.001 then
-                        match=m
-                    end
+            elseif f:IsVisible() and f:GetParent()==view.sheet and f.kind=="Texture" and f:GetWidth()>720 then
+                rectangle(f,l-2*s,t-2*s,724*s,444*s)
+                assert(f.color[1]>f.color[2] and f.color[2]>f.color[3] and f.color[4]==1)
+                rim=true
+            elseif f:IsVisible() and f:GetParent()==view.sheet and f.kind=="FontString" and f:GetText()=="Esc" then
+                escape=true
+                controls[#controls+1]=f
+            elseif f:IsVisible() and inside(f,view.card) then
+                assert(f.kind~="Button","interactive control inside the copied map")
+                if f:GetParent()==view.card and f.kind=="FontString" then
+                    assert(f==view.title or f==view.detail,"unexpected header text")
                 end
-                assert(match and not match.found,"unexpected registration square")
-                match.found=true
-                near(w,12*s)
-                near(h,12*s)
-                for i=1,3 do near(255*f.color[i],match.color[i]) end
-                eq(f.color[4],1)
+                assert(f:GetParent()~=view.card or f.kind~="Texture" or f.layer~="ARTWORK",
+                    "obsolete screenshot markers on the card")
             end
         end
-        assert(matte,"capture needs a full opaque black background")
-        for _,m in ipairs(expected) do assert(m.found,"missing registration square") end
+        assert(matte and rim and escape,"missing background, gold frame or Escape hint")
+        assert(l>2*s and t>2*s and l+722*s<=sw and t+512*s<=sh,"snip is outside the screen")
+        for i,f in ipairs(controls) do
+            assert(f:IsVisible())
+            local x,y,w,h=f:box()
+            assert(x>=l-.01 and x+w<=l+720*s+.01 and y>=t+442*s and y+h<=t+512*s+.01,
+                "instructions or Done clipped or inside the image")
+            local label=f.caption or f
+            assert(label:GetUnboundedStringWidth()<=label:GetWidth() and label:GetStringHeight()<=label:GetHeight(),
+                "clipped instruction: "..label:GetText())
+            for j=1,i-1 do
+                local a,b,u,v=controls[j]:box()
+                assert(x+w<=a+.01 or a+u<=x+.01 or y+h<=b+.01 or b+v<=y+.01,"overlapping instructions")
+            end
+        end
+        local tx,ty,tw,th=view.title:box()
+        local dx,dy,dw,dh=view.detail:box()
+        assert(tx>=l and tx+tw<=dx and dx+dw<=l+720*s+.01,"overlapping boss and phase")
+        assert(ty>=t-.01 and dy>=t-.01 and ty+th<=t+40*s+.01 and dy+dh<=t+40*s+.01)
     end
 
-    test("private map capture requires a button click and matches the desktop crop at different aspect ratios",function()
+    test("manual Copy map keeps all instructions outside the clean snip across screen shapes and scales",function()
         for _,size in ipairs({{854,480,1},{1024,1024,.8},{1920,1080,.71},{3440,1440,1.2}}) do
             local w,c,u,calls=solo(size)
             local scale=size[3]
@@ -96,6 +111,7 @@ return function(World,test,eq)
             u:zoom(-.2)
             w:advance(.5)
             assert(u.copyMap:IsVisible() and u.copyMap:IsEnabled())
+            assert(u.copyMap.tipDetail:find("Win+Shift+S",1,true))
             eq(u.copyMap.ecName,"Copy map")
             eq(u.captureView,nil)
             eq(#calls,0)
@@ -112,45 +128,84 @@ return function(World,test,eq)
             eq(c.app:storedBody(),body)
             eq(#w.messages,0)
             eq(#calls,0)
-            u.frame:Hide()
+            view.done:click()
             closed(u)
+            assert(u.frame:IsVisible())
+            eq(c.app:storedBody(),body)
         end
     end)
 
-    test("capture waits for time and three frames, sends once, handles both native events and throttles repeats",function()
-        local w,c,u,calls=solo()
-        c:event("SCREENSHOT_FAILED")
-        closed(u)
+    test("a private leader map stays private and waits indefinitely for Done or Escape without a screenshot",function()
+        local w=World.new(2,"RAID")
+        local l,g=w:add(1),w:add(2)
+        local calls=hook(l)
+        local u=l:cmd("map")
+        local body=l.app:storedBody()
+        assert(not l.driver.registered.SCREENSHOT_SUCCEEDED and not l.driver.registered.SCREENSHOT_FAILED)
         u.copyMap:click()
-        local first=assert(u.capturing)
-        c:event("SCREENSHOT_SUCCEEDED")
+        local view,first=assert(u.captureView),assert(u.capturing)
+        local widgets=#l.widgets
         u.copyMap:click()
         eq(u.capturing,first)
-        w:advance(.11,.01)
+        view.frame:invoke("OnKeyDown","S")
+        assert(view.frame.propagate and view.frame:IsVisible())
+        w:advance(65,.2)
+        l:event("SCREENSHOT_SUCCEEDED")
+        l:event("SCREENSHOT_FAILED")
+        eq(u.capturing,first)
+        assert(view.frame:IsVisible() and u.frame:IsVisible())
         eq(#calls,0)
-        w:advance(.02,.01)
-        eq(#calls,1)
-        assert(calls[1]>=.12 and u.captureView.frame:IsVisible())
-        w:advance(.3)
-        eq(#calls,1)
-        c:event("SCREENSHOT_SUCCEEDED")
+        view.frame:invoke("OnKeyDown","ESCAPE")
+        assert(not view.frame.propagate,"Escape must stop before reaching the board")
         closed(u)
-        assert(u.notice:find("Map saved",1,true) and u.notice:find("Map Clipboard",1,true))
-        local message=u.notice
-        c:event("SCREENSHOT_FAILED")
-        eq(u.notice,message)
+        assert(u.frame:IsVisible())
+        -- No delay or helper is needed before a second snip.
         u.copyMap:click()
+        eq(u.captureView,view)
+        assert(view.frame:IsVisible() and view.frame.propagate)
+        view.done:click()
         closed(u)
-        w:advance(1.2)
-        u.copyMap:click()
-        w:advance(.2,.2)
-        w:advance(.03,.03)
-        eq(#calls,1)
-        w:advance(.03,.03)
-        eq(#calls,2)
-        c:event("SCREENSHOT_FAILED")
-        closed(u)
-        assert(u.notice:find("failed") and u.notice:find("Win+Shift+S",1,true))
+        assert(u.frame:IsVisible() and not l.app.net.out and not g.app.net.remote)
+        eq(#l.widgets,widgets)
+        eq(l.app:storedBody(),body)
+        eq(#calls,0)
+        eq(#w.messages,0)
+    end)
+
+    test("Done and Escape return to the same live session with the active map and selection intact",function()
+        local w=World.new(2,"RAID")
+        local l,g=w:add(1),w:add(2)
+        local calls=hook(l)
+        local u=l:cmd("map")
+        l:cmd("live")
+        w:advance(1)
+        local session=assert(l.app.net.out)
+        local body=l.app:storedBody()
+        local boss=l.app.plan.pages[1].tokens[1]
+        l:drag(boss.x-38,boss.y-38,boss.x+38,boss.y+38,.2)
+        local selection=assert(u.selection)
+        for _,how in ipairs({"Escape","Done"}) do
+            u.copyMap:click()
+            local view=assert(u.captureView)
+            assert(view.frame.propagate and view.frame:IsVisible())
+            w:advance(.7)
+            if how=="Escape" then
+                assert(not l.EC.Selection.escape(u),"the editor must not consume Escape during a snip")
+                view.frame:invoke("OnKeyDown","ESCAPE")
+                assert(not view.frame.propagate)
+            else view.done:click() end
+            closed(u)
+            w:advance(.7)
+            assert(u.frame:IsVisible() and g.app.window.frame:IsVisible())
+            eq(u.selection,selection)
+            eq(l.app.net.out,session)
+            eq(g.app.net.remote.sid,session.sid)
+            assert(not g.app.net.remote.ended)
+            eq(l.app:storedBody(),body)
+            eq(g:body(),body)
+        end
+        eq(#calls,0)
+        for _,m in ipairs(w.messages) do assert(m.data:sub(1,1)~="X","sent a session end") end
     end)
 
     test("the frozen card excludes pending drags, selection handles, floating reactions and live raid positions",function()
@@ -216,17 +271,17 @@ return function(World,test,eq)
             p.arrows[1].tx=388
         end)
         w:advance(.75)
-        eq(#calls,1)
+        eq(#calls,0)
         eq(g:body(),l.app:storedBody())
         assert(g:body()~=body)
         assert(canvas.page.tokens[1].x~=370)
         eq(canvas.page.tokens[2].alias,"West")
         eq(canvas.page.arrows[1].tx,270)
-        l:event("SCREENSHOT_SUCCEEDED")
+        view.done:click()
         closed(u)
     end)
 
-    test("a placed ability and range ring survive capture without the editor's unfinished arrow",function()
+    test("a placed ability and range ring survive a snip without the editor's unfinished arrow",function()
         local w,c,u,calls=solo()
         c.app:edit(function(_,p)
             p.tokens[2]={kind="s",spell=1,x=200,y=220,alias="Out"}
@@ -247,13 +302,14 @@ return function(World,test,eq)
         eq(card.heads.last,0)
         eq(card.handles.last,0)
         w:advance(.23)
-        eq(#calls,1)
-        c:event("SCREENSHOT_SUCCEEDED")
+        eq(#calls,0)
+        u.captureView.done:click()
+        closed(u)
         eq(c.app:storedBody(),body)
         assert(u.arrowStart and u.canvas.current.op=="A")
     end)
 
-    test("replacing a page cancels the pending shot and reusing the card clears previous markers and arrows",function()
+    test("replacing a page closes the frozen overlay and reusing the card clears previous markers and arrows",function()
         local w,c,u,calls=solo()
         u:navigate("map",11,true)
         c.app:edit(function(_,p) p.arrows[1]={anchor=1,x=336,y=110,tx=485,ty=264} end)
@@ -274,8 +330,8 @@ return function(World,test,eq)
         eq(view.canvas.heads.last,0)
         assert(not view.canvas.lines[1].line:IsVisible())
         w:advance(.2)
-        eq(#calls,1)
-        c:event("SCREENSHOT_SUCCEEDED")
+        eq(#calls,0)
+        view.done:click()
         closed(u)
     end)
 
@@ -316,13 +372,15 @@ return function(World,test,eq)
 
     test("hidden maps, open inputs, active gestures and combat cannot capture or leave a stuck overlay",function()
         local w,c,u,calls=solo()
-        for _,mode in ipairs({"guide","generic"}) do
-            u:navigate(mode)
-            assert(not u.copyMap:IsVisible())
-            u.copyMap:invoke("OnClick","LeftButton")
-            closed(u)
-        end
+        u:navigate("generic")
+        assert(not u.copyMap:IsVisible())
+        u.copyMap:invoke("OnClick","LeftButton")
+        closed(u)
         u:navigate("map",1)
+        u.frame:Hide()
+        u.copyMap:invoke("OnClick","LeftButton")
+        closed(u)
+        c:cmd("map")
         local boss=c.app.plan.pages[1].tokens[1]
         c:down(boss.x,boss.y)
         assert(u.gesture)
@@ -363,38 +421,27 @@ return function(World,test,eq)
         eq(#calls,0)
     end)
 
-    test("missing, failing, throwing or silent screenshot APIs release the card and allow retry",function()
+    test("no native screenshot function is needed and a hidden overlay is safely reusable",function()
         local w,c,u,calls=solo()
-        local screenshot=c.env.Screenshot
         c.env.Screenshot=nil
         u.copyMap:click()
+        local view=assert(u.captureView)
+        w:advance(4)
+        assert(u.capturing and view.frame:IsVisible())
+        view.frame:Hide()
+        w:advance(.25)
         closed(u)
-        assert(u.notice:find("unavailable"))
-        for _,result in ipairs({"false","exception","silent"}) do
-            c.env.Screenshot=function()
-                screenshot()
-                if result=="false" then return false end
-                if result=="exception" then error("native API failure") end
-            end
-            u.copyMap:click()
-            w:advance(.25)
-            if result=="silent" then
-                assert(u.capturing and u.capturing.sent)
-                w:advance(3)
-                assert(u.notice:find("timed out"))
-            else assert(u.notice:find("failed")) end
-            closed(u)
-            w:advance(1.2)
-        end
-        eq(#calls,3)
+        assert(u.frame:IsVisible())
         c.env.Screenshot=function()
-            screenshot()
-            c:event("SCREENSHOT_SUCCEEDED")
+            calls[#calls+1]=w.now
+            error("Copy map must never call Screenshot")
         end
         u.copyMap:click()
-        w:advance(.25)
-        eq(#calls,4)
+        w:advance(4)
+        eq(u.captureView,view)
+        assert(u.capturing and view.frame:IsVisible())
+        view.done:click()
         closed(u)
-        assert(u.notice:find("Map saved",1,true))
+        eq(#calls,0)
     end)
 end

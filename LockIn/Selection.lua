@@ -7,7 +7,7 @@ EC.Selection=S
 
 function S.escape(win)
     local g=win.gesture
-    if not (win.selection or g and (g.box or g.group)) or win.activeInput or
+    if win.capturing or not (win.pingArmed or win.selection or g and (g.box or g.group)) or win.activeInput or
         InCombatLockdown() or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return false end
     if win.selectionKeys then win.selectionKeys:SetPropagateKeyboardInput(false) end
     win:cancel()
@@ -15,9 +15,9 @@ function S.escape(win)
     return true
 end
 
--- Use a temporary listener so Escape can cancel a box without closing the
+-- Use a temporary listener so Escape can cancel a box or ping without closing the
 -- live presentation. Pass all other keys through, including during combat.
-local function watchEscape(win)
+function S.watchEscape(win)
     if InCombatLockdown() then return end
     local keys=win.selectionKeys
     if keys and keys:IsShown() then return end
@@ -37,7 +37,7 @@ end
 local function assign(win,selection)
     win.selection=selection
     win.canvas.selection=selection
-    if selection then watchEscape(win) end
+    if selection then S.watchEscape(win) end
 end
 
 function S.clear(win)
@@ -136,7 +136,7 @@ function S.press(win,page,x,y,id)
     local arrow=not id and B.hitArrow(page,x,y)
     local s=win.selection
     if s and s.page==page and (s.tokens[id] or s.arrows[arrow]) then
-        watchEscape(win)
+        S.watchEscape(win)
         win.gesture={page=page,sx=x,sy=y,group=s}
         return true
     end
@@ -151,7 +151,7 @@ end
 function S.track(win,g,x,y)
     if not g.moved then return end
     if g.box then
-        if not g.points then watchEscape(win) end
+        if not g.points then S.watchEscape(win) end
         return sweep(win,g,x,y)
     end
     local s=g.group

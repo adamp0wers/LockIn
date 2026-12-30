@@ -248,8 +248,7 @@ end
 local function layout(self,encounter)
     local b,v=self.viewers,self.versionBadge
     local x,y,w,h=671,10,160,32
-    if encounter then x,y,w,h=self.width-397,18,156,40
-    elseif self.mode=="guide" then x,y,w=688,15,162 end
+    if encounter then x,y,w,h=self.width-397,18,156,40 end
     if b.x==x and b.y==y and b:GetWidth()==w then return end
     clearHover(b)
     b.x,b.y,v.x,v.y=x,y,x,y

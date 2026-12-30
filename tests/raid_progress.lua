@@ -263,7 +263,7 @@ return function(World,test,eq)
         check(d,{},false)
     end)
 
-    test("wrong instances and reused guide indexes cannot inherit Hyjal completion badges",function()
+    test("wrong instances and reused encounter indexes cannot inherit Hyjal completion badges",function()
         local w,c,win,s=fixture()
         s.personal={[3337]=true}
         local d=open(win)

@@ -1,4 +1,16 @@
-# Lock In! 0.5.3
+# Lock In! 1.0.0
+
+Open Lock In! with `/lockin` or the red minimap button. Everyone in a live briefing needs the addon. Use version 1.0.0 across the group for all features.
+
+- Plan all 13 Hyjal Summit encounters in one Briefing panel. Share markers, movement arrows and assignments, then check who has the map open and who answered Ready.
+- Look for a pulsing minimap button when your raid leader shares a map and your board is closed or you miss the ready check. Click to return without changing your answer.
+- Search loot by boss or across the raid. Hover for a WoW tooltip and the observed drop counts. Shift-click to link an item in chat.
+- As leader, Alt-click the map or use **Ping map** to point out a position for three seconds. In **Quick calls**, use **Draft /rw** to prepare a raid warning and review it before sending.
+- Choose **Copy map** for a clean view, then press **Win+Shift+S** to copy it on Windows. No helper is required.
+
+This release targets WoW Forever 1.60.1. Your saved plans, settings and key bindings carry over from Lock In! 0.5.3.
+
+## 0.5.3 (Alpha)
 
 - Encounter Coordinator is now Lock In! Open the board with `/lockin` or the minimap button. The earlier commands `/ec` and `/ecoord` still work.
 - Added six minimap icons. Icon 31 has red chevrons and a white exclamation mark on black. Previously selected icons keep their numbers.

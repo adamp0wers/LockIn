@@ -251,7 +251,7 @@ end
 
 local function redraw(app)
     local u=app.window
-    if u and u.frame:IsVisible() and not u.inspect and u.mode~="guide" and u.canvas.page then
+    if u and u.frame:IsVisible() and not u.inspect and u.canvas.page then
         u.canvas:draw(u.canvas.page,u.canvas.current)
     end
 end

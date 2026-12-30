@@ -285,7 +285,6 @@ const ready = cutout("M12 1A11 11 0 1 1 12 23A11 11 0 1 1 12 1Z " +
 const chrome = {
     Adds: adds,
     Ready: ready,
-    GuideBook: line("M12 6Q7 3 2 4V18Q7 17 12 20Q17 17 22 18V4Q17 3 12 6V20"),
     More: dot(4.5, 12, 2) + dot(12, 12, 2) + dot(19.5, 12, 2),
     Broadcast: dot(12, 8.5, 2) + line("M7.4 5Q5 8.5 7.4 12M16.6 5Q19 8.5 16.6 12" +
         "M4.4 2.5Q.2 8.5 4.4 14.5M19.6 2.5Q23.8 8.5 19.6 14.5" +
@@ -381,27 +380,6 @@ button("ButtonStop", ["#f79078","#b74e45","#e16853","#81362a","#af4e35"],
     ["#902b36","#6e1625","#3f0918"], "#340914", "#ffd394b8");
 button("ButtonStopHot", ["#ffc596","#ed6449","#ff9674","#b6372c","#ef6b47"],
     ["#b83d3e","#982330","#5f0d1f"], "#4c1019", "#ffdbb8ce");
-
-// Designed at 32 UI pixels. The dark outline around the route keeps it visible
-// across both map folds when the minimap is scaled down.
-sprite("Minimap", unitBox, [
-    '<defs><linearGradient id="rim" x1="0" y1="0" x2="0.68" y2="1">',
-    '<stop stop-color="#966037"/><stop offset=".19" stop-color="#ffedaa"/>',
-    '<stop offset=".4" stop-color="#d5a259"/><stop offset=".72" stop-color="#8d5c2e"/>',
-    '<stop offset=".91" stop-color="#ffda8d"/><stop offset="1" stop-color="#bc8446"/>',
-    '</linearGradient></defs>',
-    circle(15.7, "#000000dd"),
-    circle(14.95, "url(#rim)"),
-    circle(13.5, "#08090b", "#3d2817", .55),
-    pathShape("M-8.8 -5.3 -3 -7.9 3 -5.7 8.8 -7.7V5.4L3 8 -3 5.9 -8.8 7.8Z", "#13212d"),
-    pathShape("M-3 -7.9 3 -5.7V8L-3 5.9Z", "#08090b"),
-    stroke("M-8.8 -5.3 -3 -7.9 3 -5.7 8.8 -7.7V5.4L3 8 -3 5.9 -8.8 7.8Z M-3 -7.9V5.9M3 -5.7V8", "#9eb3c0", 1.2),
-    stroke("M-5.2 3.7 -1.25 -.25 1.05 1.35 6.05 -3.65", "#08090b", 4.2),
-    pathShape("M6.9 -4.75L.05 -3.9 5.85 1.95Z", "#08090b"),
-    stroke("M-5.2 3.7 -1.25 -.25 1.05 1.35 5.6 -3.2", "#ffd77c", 1.92),
-    '<circle cx="-5.2" cy="3.7" r="1.75" fill="#ffdf8e" stroke="#08090b" stroke-width=".52"/>',
-    pathShape("M6.6 -4.5 .9 -3.66 5.75 1.1Z", "#ffdf83"),
-].join(""), 128);
 
 // A single translucent texture keeps the map compass below movable pieces.
 // Path lettering keeps the small cardinal points legible at different UI scales.

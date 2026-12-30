@@ -96,7 +96,7 @@ return function(World,test,eq)
         expect(c,"Hyjal Summit",1,2,3,4,5,6,7,8,9,10,11,12,13)
     end)
 
-    test("encounter and creature names outrank weak hits without matching guide prose or patterns",function()
+    test("encounter and creature names outrank weak hits without matching briefing prose or patterns",function()
         local c=catalog()
         expect(c,"thorns",11,1)
         expect(c,"hyjal wild",13,1)

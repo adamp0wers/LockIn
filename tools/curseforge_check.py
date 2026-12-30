@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 sys.dont_write_bytecode = True
 import build
+import loot_update
 
 TITLE = "Lock In!"
 NAME = build.NAME
@@ -19,6 +20,7 @@ def require(ok, message):
 
 
 def check(archive, avatar):
+    review = loot_update.require_approval(build.ROOT)
     expected = build.addon_files()
     with ZipFile(archive) as package:
         entries = package.namelist()
@@ -38,7 +40,7 @@ def check(archive, avatar):
         require(fields.get("SavedVariablesPerCharacter") == "LockInDB",
                 "Character settings key changed")
         art = fields["IconTexture"].replace("\\", "/").removeprefix("Interface/AddOns/")
-        require(art == NAME + "/Media/UI/Choice31.tga" and art in entries, "Incorrect launcher artwork")
+        require(art == NAME + "/Media/UI/Minimap.tga" and art in entries, "Incorrect launcher artwork")
         require(package.read(NAME + "/FontConfig.lua").decode().strip().endswith("EC.useSegoeUI=false"),
                 "Release must use the standard game font configuration")
         require(package.read(NAME + "/Media/Credits.txt").startswith(TITLE.encode()),
@@ -52,6 +54,7 @@ def check(archive, avatar):
     require((listing / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()[0] ==
             f"# {TITLE} {fields['Version']}", "Update the changelog for this version")
     print(f"PASS  {TITLE} {fields['Version']} · interface {fields['Interface']} · {len(entries)} files")
+    print(f"PASS  Loot review {review}")
     print(f"PASS  {archive.name} · {archive.stat().st_size:,} bytes · correct root and TOC")
     print(f"PASS  {avatar.name} · 400 × 400 PNG · listing and changelog match")
     print("Local checks only. Review rights, license and in-game testing in docs/CURSEFORGE.md.")

@@ -87,11 +87,13 @@ return function(World,test,eq)
         eq(count,100)
         eq(textOnly,1)
         eq(#w.messages,0)
+        side.collapse:click()
         c:cmd("guide")
-        local icon=u.guide.icons[1]
-        assert(not icon:GetScript("OnMouseDown"),"map gestures leaked into the full guide")
-        icon:click()
-        eq(u.input:GetText(),"https://www.wowhead.com/forever/"..icon.entry.target)
+        eq(u.mode,"map")
+        eq(side.index,13)
+        local icon=side.icons[1]
+        assert(icon:IsVisible() and icon:GetScript("OnMouseDown"),"lost the map gesture on reopen")
+        link(c,icon)
     end)
 
     test("a click, aborted drag, page turn or changed encounter leaves no armed ability",function()

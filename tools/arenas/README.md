@@ -10,7 +10,7 @@ Council and Nythus share a room. To convert points from the full Council frame t
 
 ## Rebuild
 
-Run from the project root with Node and `sharp` available, using the [import setup](../hyjal/README.md).
+Run from the project root with Node and `sharp` available, using the [import setup](../hyjal/README.md). Use `python tools/build.py --test` for local tests. Complete the [loot review](../../README.md#review-loot-before-packaging) before the ZIP and preview steps.
 
 ```powershell
 node tools/arenas/render.cjs

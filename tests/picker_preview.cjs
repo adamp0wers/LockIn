@@ -367,17 +367,16 @@ async function verify(browser){
         await widget("Briefing");
         await noTankSwitch();
         await hit("Briefing");
-        await hit("More");
-        await hit("Raid guide");
-        await widget("Boss map");
+        await hit("Roles");
+        await widget("Loot");
         assert.ok((await words()).includes(titles[boss-1]));
         await noTankSwitch();
-        await hit("Boss map");
+        await hit("Abilities");
         await widget("Tank");
         assert.equal((await info()).boss,boss);
         await clean();
     }
-    console.log("PASS  Old Gloomlurker and Council keep Tank markers without a tank-count switch on either map or guide");
+    console.log("PASS  Old Gloomlurker and Council keep Tank markers while browsing the briefing");
 }
 
 (async()=>{

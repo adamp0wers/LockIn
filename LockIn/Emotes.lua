@@ -115,6 +115,7 @@ function E.close(win)
     dismiss(win,e)
     e.button.ring:Hide()
     e.layer:Hide()
+    if e.ping then e.ping:Hide() end
     for _,f in ipairs(e.floats) do f.start=nil f:Hide() end
     e.active,e.nextSlot,e.session=0,1,nil
 end
@@ -124,9 +125,11 @@ function E.refresh(win)
     if not audience and not EC.Reactions.available(win.app) then E.close(win) return end
     local e=win.emotes or create(win)
     local session=win.app.net.out or win.app.net.remote
+    local plan=session.plan or win.app.plan
+    local phase=plan.phaseIds and plan.phaseIds[plan.active] or win.mapPhase
     if e.session and (e.session~=session or e.mode~=win.mode or e.boss~=win.boss
-        or e.small~=win.small or e.phase~=win.mapPhase) then E.close(win) end
-    e.session,e.mode,e.boss,e.small,e.phase=session,win.mode,win.boss,win.small,win.mapPhase
+        or e.small~=win.small or e.phase~=phase) then E.close(win) end
+    e.session,e.mode,e.boss,e.small,e.phase=session,win.mode,win.boss,win.small,phase
     e.layer:Show()
     -- The presenter still receives animations on this layer. Only audience
     -- members have the launcher, including assistants who can edit the map.
@@ -177,6 +180,50 @@ function E.float(win,index,memberName)
     f:Show()
 end
 
+-- One click-through pointer. Keep its center still while a gold ring
+-- expands three times, then fade it out. The print canvas has no such layer.
+local function pulse(p,now)
+    local elapsed=now-p.start
+    if elapsed>=3 then p:Hide() return end
+    local t=elapsed%1
+    local size=30+60*(1-(1-t)^2)
+    p.wave:SetSize(size,size)
+    p.wave:SetAlpha((1-t)^1.3)
+    p:SetAlpha(math.min(1,(3-elapsed)*2))
+end
+
+function E.ping(win,x,y)
+    local e=E.refresh(win)
+    if not e then return end
+    local w,h=e.layer:GetWidth(),e.layer:GetHeight()
+    local p=e.ping
+    if not p then
+        p=UI.child(e.layer,0,0,w,h)
+        p:EnableMouse(false)
+        if p.SetClipsChildren then p:SetClipsChildren(true) end
+        p.pin=UI.child(p,0,0,1,1)
+        p.pin:EnableMouse(false)
+        local function art(key,size,r,g,b,sub)
+            local t=p.pin:CreateTexture(nil,"ARTWORK",nil,sub)
+            t:SetTexture(K.asset("UI/"..key))
+            t:SetSize(size,size)
+            t:SetPoint("CENTER",p.pin,"CENTER",0,0)
+            t:SetVertexColor(r,g,b)
+            return t
+        end
+        p.wave=art("Selection",30,1,.87,.32,0)
+        art("Selection",33,.16,.08,.02,1)
+        art("Selection",29,1,.95,.58,2)
+        art("UnitDot",16,.16,.08,.02,3)
+        art("UnitDot",13,1,.94,.57,4)
+        e.ping=p
+    end
+    p.start=GetTime()
+    K.place(p.pin,p,x*w/EC.Board.W-.5,y*h/EC.Board.H-.5)
+    pulse(p,p.start)
+    p:Show()
+end
+
 function E.tick(win,now)
     local e=win.emotes
     -- The first snapshot can finish between layouts. Avoid querying live
@@ -192,6 +239,7 @@ function E.tick(win,now)
         dismiss(win,e)
     end
     if e.cooling then cooldown(win,e) end
+    if e.ping and e.ping:IsShown() then pulse(e.ping,now) end
     if e.active==0 then return end
     for _,f in ipairs(e.floats) do
         if f.start then

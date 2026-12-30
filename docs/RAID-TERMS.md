@@ -69,7 +69,8 @@ During a Hyjal visit, look for a line through a defeated encounter's name in the
 
 - **Tank, Healer, DPS** are the only three role markers. T1, H2 and D3 identify instances of those roles. With **Move** selected, the leader or a raid assistant can double-click an icon to edit its name directly below it. A caption does not assign a player or change the token’s role. Save a blank name to restore the number. Melee and ranged describe where damage dealers can play or which target they can reach. Give those assignments with names, groups, labels or raid marks.
 - **Boss portraits** identify individual actors. **Adds** marks a mobile enemy, a stationary threat or a pack. Use a separate placement per wave or pickup site. These symbols represent plans. A location reported automatically by the client is a separate dot.
-- **Raid markers** are planning symbols. A map skull does not issue an in-game target-mark command. Use **Edit /rw** under **Quick calls** to save a local warning. **Copy /rw** prepares the command for manual sending.
+- **Raid markers** are planning symbols. A map skull does not issue an in-game target-mark command. The live leader can Alt-click the map to point at a location for three seconds.
+- **Quick calls** lets you prepare an unsent raid warning with **Draft /rw**. Use **Edit** or **Copy** beside the encounter's raid warning to customize it or select the command for copying.
 - **Check versions** compares reported builds. **Viewing** tracks the current live map and phase. **Ready** requires both a positive native ready check and that same map open. Anyone in the briefing can click the badge to pin the same roster. Each column answers a separate question. A current addon does not prove the player understands an assignment.
 - **Notes** contains the opening positioning call and personal assignments. Those notes stay on the character. Use shared map labels for messages the entire group should see.
 

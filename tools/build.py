@@ -1,5 +1,6 @@
 """Package the manifest, bindings, runtime Lua, textures and credits. Test that ZIP."""
 
+import argparse
 from pathlib import Path
 import json
 import os
@@ -10,6 +11,8 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+import loot_update
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "LockIn"
@@ -22,7 +25,7 @@ Adds Ready ReadyGlint HeaderWash SideWash BossLine BossCrest BossChevron Arrow A
 Button ButtonHot ButtonActive ButtonGold ButtonGoldHot ButtonStop ButtonStopHot Eye
 EraseSelection GuideDPS GuideHealer GuideTank Handle Head Healer Map DPS Minimap
 Move MoveActive Next Pin PortraitRing Prev Redo Right Selection Tank Undo
-GuideBook More Broadcast Stop ZoomIn ZoomOut Team Collapse Expand UndoSmall
+More Broadcast Stop ZoomIn ZoomOut Team Collapse Expand UndoSmall
 Phase PhaseHot PhaseActive PhaseIndex WindowRim LoadLayout CopyNext CopyMap RangeFill RangeZone RangePulse RangePool
 PickerSearch PickerGallery PickerList PickerSpotlight PickerRaid PickerCheck PickerShade
 RedoSmall FlagStack Crosshair Settings Pencil Versions ScreenBoth ScreenLeader ScreenMember UnitDot
@@ -44,7 +47,6 @@ def media_files():
         *(f"Media/Marks/{i}.tga" for i in range(1, 9)),
         *(f"Media/Spells/{icon}.tga" for icon in spell_names),
         *(f"Media/UI/{key}.tga" for key in EDITOR_ICONS),
-        *(f"Media/UI/Choice{i:02d}.tga" for i in range(1,37)),
         *(f"Media/UI/Emote{i:02d}.tga" for i in range(1,11)),
     }
     textures = set()
@@ -58,8 +60,7 @@ def media_files():
         raise ValueError(f"Missing or stale textures: {sorted(textures ^ expected)}")
     # The in-game guide gets its textures from the client. The original
     # supplied icons are useful to the simulator only.
-    return ["Media/Credits.txt", *sorted(k for k in textures if not k.startswith("Media/Spells/")
-                                        and k != "Media/UI/Minimap.tga")]
+    return ["Media/Credits.txt", *sorted(k for k in textures if not k.startswith("Media/Spells/"))]
 
 
 def release_data(name):
@@ -89,7 +90,7 @@ def addon_files():
     assert "## Title: Lock In!\n" in text
     assert "## X-Curse-Project-ID: 1917139\n" in text
     assert "## SavedVariablesPerCharacter: LockInDB" in text
-    assert r"## IconTexture: Interface\AddOns\LockIn\Media\UI\Choice31.tga" in text
+    assert r"## IconTexture: Interface\AddOns\LockIn\Media\UI\Minimap.tga" in text
     version = re.search(r"^## Version: ([\d.]+)$", text, re.MULTILINE)[1]
     assert f'version="{version}"' in (ADDON / "Main.lua").read_text(encoding="utf-8")
     files = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")]
@@ -125,8 +126,18 @@ def run_tests(unpacked):
         LuaRuntime().execute(code)
 
 
-def main():
+def main(test_only=False):
+    if not __debug__:
+        raise SystemExit("Run without -O so release checks stay enabled.")
     os.chdir(ROOT)
+    if test_only:
+        for name in addon_files():
+            release_data(name)
+        run_tests(ADDON)
+        print("Source checks passed. No ZIP created.")
+        return
+    review = loot_update.require_approval(ROOT)
+    print(f"Approved loot review {review}")
     names = addon_files()
     manifest = (ADDON / MANIFEST).read_text(encoding="utf-8")
     version = re.search(r"^## Version: ([\d.]+)$", manifest, re.MULTILINE)[1]
@@ -145,6 +156,8 @@ def main():
             assert z.namelist() == [NAME + "/" + n for n in names]
             z.extractall(temp)
         run_tests(temp / NAME)
+        if loot_update.require_approval(ROOT) != review:
+            raise SystemExit("Loot review changed during testing. Rebuild the reviewed package.")
         DEST.mkdir(exist_ok=True)
         shutil.copyfile(temp / archive, DEST / archive)
         assert (DEST / archive).read_bytes() == (temp / archive).read_bytes()
@@ -152,4 +165,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test", action="store_true", help="Test local sources without a ZIP or approval")
+    main(test_only=parser.parse_args().test)

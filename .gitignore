@@ -2,7 +2,6 @@
 /tools/hyjal/source/
 /dist/*
 !/dist/LockIn-400.png
-!/dist/LockIn-icons.png
 /LockIn/Media/Fonts/
 node_modules/
 __pycache__/

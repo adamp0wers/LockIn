@@ -16,7 +16,7 @@ local expected={
 }
 
 return function(World,test,eq)
-    test("all 98 guide spells request their real ID and prefer the original texture over overrides",function()
+    test("all 98 briefing spells request their real ID and prefer the original texture over overrides",function()
         local c=World.new(1,"SOLO"):add(1)
         local icon=c.env.UIParent:CreateTexture()
         local H,S=c.EC.Hyjal,c.EC.SpellIcons
@@ -102,14 +102,16 @@ return function(World,test,eq)
         assert(not icon:IsShown())
     end)
 
-    test("both briefing views retain clickable text and clear stale art when a spell becomes unreadable",function()
+    test("briefing links stay clickable and clear stale art when a spell becomes unreadable",function()
         local c=World.new(1,"SOLO"):add(1)
         local env=c.env
         env.C_Spell={}
         local function readable(id) return id+1000000 end
         env.C_Spell.GetSpellTexture=readable
-        local win=c:cmd("guide")
-        local function verify(panel,firstLine)
+        local win=c:cmd("map")
+        local panel=win.briefing
+        local function verify()
+            local firstLine=panel.pool[15][1]
             local item=panel.icons[1]
             eq(item.image.texture,2250387)
             assert(item.image:IsVisible() and item.edge:IsVisible())
@@ -132,8 +134,15 @@ return function(World,test,eq)
             eq(item.image.texture,2250387)
             eq(firstLine:box(),x)
         end
-        verify(win.guide,win.guide.lines[1])
-        win:navigate("map",1)
-        verify(win.briefing,win.briefing.pool[15][1])
+        verify()
+        -- Reused buttons must bind to the current boss when returning to Abilities.
+        win.nextBoss:click()
+        eq(panel.icons[1].entry.target,"spell=1258971")
+        eq(panel.icons[1].image.texture,2258971)
+        panel.tabs.roles:click()
+        assert(not panel.icons[1]:IsVisible())
+        win.previous:click()
+        panel.tabs.moves:click()
+        verify()
     end)
 end

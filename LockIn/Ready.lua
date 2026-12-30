@@ -32,6 +32,22 @@ local function memberFor(r,token)
     return R.sender(r,token)
 end
 
+-- A native reply can arrive after raid slots have moved but before the
+-- pending roster refresh. Read the current units without changing sessions.
+local function freshRoster(r)
+    local current=R.scan()
+    if current.channel==r.channel and current.me==r.me and r.leader and current.leader
+        and current.leader.name==r.leader.name then return current end
+end
+
+local function respondent(r,token)
+    local m=memberFor(r,token)
+    if not m or R.currentMember(r,m) then return m end
+    local current=freshRoster(r)
+    m=current and memberFor(current,token)
+    if m and R.currentMember(current,m) then return m end
+end
+
 -- Called only on the actual Start live button click. Do not retry a
 -- restricted or rejected action from an OnUpdate, message or timer.
 function Ready.start(app)
@@ -78,10 +94,15 @@ end
 
 local function sample(app,s)
     if app:sharingPaused() then return end
-    for _,m in ipairs(app.roster.members) do
+    local r=app.roster
+    if app.rosterAt then r=freshRoster(r) end
+    if not r then return end
+    for _,m in ipairs(r.members) do
         if s.answers[m.name]=="waiting" and m.online~=false then
             local value=read(GetReadyCheckStatus,m.unit)
-            if value=="ready" or value=="notready" then s.answers[m.name]=value end
+            if (value=="ready" or value=="notready") and R.currentMember(r,m) then
+                s.answers[m.name]=value
+            end
         end
     end
 end
@@ -127,20 +148,45 @@ function Ready.event(app,event,first,second)
     -- Until the first report, a matching local native event can populate
     -- the list immediately. From then on all viewers follow the presenter.
     local remote=app.net.remote
-    if remote and remote.readySerial and not remote.ended and not remote.stale then return end
+    local published=remote and remote.readySerial and not remote.ended and not remote.stale
+    if published and event~="READY_CHECK_CONFIRM" then return end
     if event=="READY_CHECK" then begin(app,first,second) return end
     local s=app.readyCheck
     if not s or not s.started or s.finished or GetTime()>=s.ends then return end
     if event=="READY_CHECK_CONFIRM" then
-        local m=memberFor(app.roster,first)
-        if not m or not s.answers[m.name] or not R.readable(second) then return end
-        if second==true or second==1 then s.answers[m.name]="ready"
-        elseif second==false or second==0 then s.answers[m.name]="notready" end
+        if not R.readable(second) then return end
+        local answer
+        if second==true or second==1 then answer="ready"
+        elseif second==false or second==0 then answer="notready"
+        else return end
+        local m=respondent(app.roster,first)
+        if not m or not s.answers[m.name] then return end
+        if published then
+            -- A lost result must not make this player's own reply look
+            -- missed. Leave the shared roster entirely under leader control.
+            if s.session==remote and m.name==app.roster.me then s.selfAnswered=true end
+        else s.answers[m.name]=answer end
     elseif event=="READY_CHECK_FINISHED" then
         if not R.readable(first) or first then Ready.reset(app) return end
         sample(app,s)
         s.finished=GetTime()
     end
+end
+
+-- Read just this character's result for the minimap. A live check in
+-- progress, an explicit decline, and an unrelated check do not qualify.
+function Ready.missed(app)
+    local s,r=app.readyCheck,app.roster
+    if not s or not s.started or not s.session or s.session~=app.net.remote
+        or not r.leader or s.leader~=r.leader.name then return false end
+    local finished=s.finished or s.ends
+    local now=GetTime()
+    if now<finished or now>=finished+KEEP_RESULTS then return false end
+    local reply=s.answers[r.me]
+    if s.selfAnswered then return false end
+    -- The final roster also shows "noanswer" for people joining after the
+    -- check. Require evidence this character was waiting on this session.
+    return reply=="waiting" or (reply=="noanswer" and s.selfWaiting==true)
 end
 
 function Ready.status(app)
@@ -186,6 +232,12 @@ function Ready.apply(app,serial,mode,remaining,answers)
     if mode=="X" then Ready.reset(app) return end
     local now=GetTime()
     local s={session=v,leader=app.roster.leader.name,started=now,published=true,answers=answers}
+    local previous=app.readyCheck
+    if previous and previous.session==v and previous.answers then
+        local reply=previous.answers[app.roster.me]
+        s.selfWaiting=previous.selfWaiting or reply=="waiting"
+        s.selfAnswered=previous.selfAnswered or reply=="ready" or reply=="notready"
+    end
     if mode=="A" then
         s.ends=now+remaining
     else

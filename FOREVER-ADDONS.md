@@ -23,7 +23,7 @@ I inspected the manifests and relevant Lua files in two published packages, with
 
 [Strategy Board][strategy] is the closest quick comparison for a new group. Its author describes dragging icons, drawing arrows and following the presenter. Use `/cboard` and **Share → Start live sharing** with matching versions. [Joardee Raid Assignments][joardee] illustrates the alternative of sending a prepared plan tailored to individuals. These are authors' descriptions. No in-game test was performed.
 
-## Lock In! 0.5.3
+## Lock In! 1.0.0
 
 The [install guide](README.md) covers the Forever package and [offline preview](README.md#browser-preview). The [CurseForge checklist](docs/CURSEFORGE.md) covers the listing, packaging and review of third-party materials. The leader starts live mode once. Raid assistants may edit the same plan concurrently. Viewers receive every phase of the selected plan, followed by unfinished movements and committed changes. They can review received phases locally during a pause.
 
@@ -31,7 +31,7 @@ The user-supplied Hyjal Summit handoff provides the reference layouts and tactic
 
 ### Boss picker and raid progress
 
-The map and guide no longer offer a tank-count selector. Old Gloomlurker and Council of Thorns use the last layout selected for each encounter on that character. The existing save keys and message fields still distinguish the two legacy layouts so a character can upgrade without overwriting either draft. In a live session an assistant can pick a boss, and the leader resolves the saved layout. A member returning from private inspection follows the layout being presented.
+Old Gloomlurker and Council of Thorns use the last layout selected for each encounter on that character. The existing save keys and message fields still distinguish the two legacy layouts so a character can upgrade without overwriting either draft. In a live session an assistant can pick a boss, and the leader resolves the saved layout. A member returning from private inspection follows the layout being presented.
 
 [EncounterCatalog.lua](LockIn/EncounterCatalog.lua) registers a raid with its own map ID, ordered items and navigation callback. The search index includes official titles, actors, forms, wings, locations and named abilities. A query only filters the local list. [Picker.lua](LockIn/Picker.lua) reuses thirteen rows in Gallery, List and Spotlight. Searches remain intact while switching views and clear on reopen. The saved preference belongs to the character. Gallery is the default. The picker supports additional raids and paged results. Only Hyjal ships here. Sharing another raid would also need its arenas, plan storage and a versioned message format that distinguishes raids.
 
@@ -46,13 +46,23 @@ The map and guide no longer offer a tank-count selector. Old Gloomlurker and Cou
 
 The `#picker=gallery&cleared=1,3,5,8,12` preview URL fragment injects a simulated visit into both browser clients. Clear the hash to leave that instance. The eight native [progress tests](tests/raid_progress.lua) use simulated APIs. The [browser suite](tests/picker_preview.cjs) reads actual rendered lines over the names. Verify a fresh run and a late join in the live Forever client before publication.
 
+### Briefing and encounter loot
+
+[Briefing.lua](LockIn/Briefing.lua) holds the encounter reference alongside the current map. The legacy guide command expands that same panel. [Loot.lua](LockIn/Loot.lua) filters a local [snapshot](LockIn/LootData.lua) by encounter, item, slot, class and level. See [loot sources and sample sizes](docs/hyjal/LOOT.md). The search, scope and current page stay in memory and never enter the plan or its messages.
+
+On hover the client renders its own [item hyperlink](https://warcraft.wiki.gg/wiki/API_GameTooltip_SetHyperlink). An uncached item can use the [client item API](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua) to request data. A result must match the still-visible row, item ID and tooltip owner. The preview has a text fallback and no client item cache.
+
+The game's chat-link modifier defaults to Shift. A left-click with that modifier passes the full localized item link to [WoW Forever's chat function](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua#L569-L580). The player decides whether to send the draft. An uncached link can wait up to two seconds while the row stays under the pointer and keyboard focus stays on the same control. Changing pages or closing the panel cancels the request.
+
+Each **Draft /rw** action uses the one-line, 255-byte validation in [Warnings.lua](LockIn/Warnings.lua). It checks for unfinished text before asking [the game to open chat](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua#L416-L473). WoW handles the player's decision to send or cancel. The offline preview shows a selected command instead.
+
 ### Map copy
 
-Forever’s [CopyToClipboard](https://warcraft.wiki.gg/wiki/API%3ACopyToClipboard) is protected and accepts text. The leader or a solo author explicitly clicks **Copy map**. [MapCopy.lua](LockIn/MapCopy.lua) draws a committed copy on a separate canvas and asks [Screenshot](https://warcraft.wiki.gg/wiki/API_Screenshot) for a local image after three rendered frames and at least 120 ms. It stops on a combat or leadership transition and times out after three seconds. [SCREENSHOT_SUCCEEDED](https://warcraft.wiki.gg/wiki/SCREENSHOT_SUCCEEDED) confirms only that the game saved a file.
+[MapCopy.lua](LockIn/MapCopy.lua) draws a frozen copy of the committed page on a 720 × 440 logical-unit canvas. The title and phase are inside a gold edge. Win+Shift+S instructions, Done and Escape are below it. The leader or solo author makes a rectangular selection using Windows. The addon does not invoke the screenshot API, monitor files or access the clipboard.
 
-The [Windows companion](tools/clipboard/README.txt) is packaged separately. It checks newly created WoW screenshots in the selected directory, validates the maximum dimensions and file format and requires a black surround plus twelve registration marks. It places only the cropped 720 by 440 logical-unit card on the clipboard in bitmap and PNG formats. Other overlays drawn on top of the card may still be visible. The helper never sends files, reads chat, deletes screenshots or automates pasting. Its tests inject a local sink and use an image from the addon's actual drawing code. A live clipboard and Discord paste still require an interactive test.
+Closing the preview leaves the leader’s live window open. Combat, a page change, losing permission and a display change dismiss the overlay. Unfinished edits, the briefing, roster, temporary selections, pings and reactions are excluded from the card.
 
-The browser uses an independent drawing of the committed page, then offers the PNG to its clipboard API in the original click. The browser does not require the helper. A denied write opens the same image for manual copying.
+The browser uses an independent drawing of the committed page, then offers the PNG to its clipboard API in the original click. A denied write opens the same image for manual copying.
 
 ### Message size and delivery
 
@@ -67,13 +77,14 @@ All clients share a 720 × 400 logical board regardless of UI scale. Larger plan
 | `J` | A temporary assistant stroke tied to the exact shared revision. Each recipient validates the author’s raid rank. |
 | `E` and `K` | An assistant’s proposed change and the leader’s acknowledgement. Larger proposals arrive in bounded parts. Acknowledgements can cover several editors. |
 | `Re` | A member or assistant reaction for a specific session, boss setup, phase and timestamp. One broadcast goes to the group with no acknowledgement. The leader receives only. |
+| `Pg` | Leader-only pointer with a session ID, server timestamp, encounter setup, phase ID, sequence number and logical map coordinates. Clients without ping support can ignore it. |
 | `Rh`, `Qh`, `Rm` | Former leader’s inventory of shared boards, current leader’s request for a missing board or acknowledgement, and bounded repair parts. |
 | `Rr` | The leader’s compact ready-check responses and map states indexed by the current group roster. A cancellation clears the previous check. |
 | `Qv` or `Rv` | Manual pre-session version query and staggered replies. Versions travel with presence updates while live. |
 
 Custom names use reserved, unreferenced entries in the plan’s name dictionary. The phase and marker ID tie a caption to its token. A name leaves the token type, role number, actor and any player assignment intact. The current protocol also carries up to eight named phases. Stable IDs keep saved layouts attached to their phases across renames. A plan is limited to 12,000 encoded bytes across all phases. On load the older opening page and edited pages are retained. Exact matches to unused guide placements are discarded.
 
-The 0.5.3 update preserves the 0.5.0 message format. Each packet keeps the original `EncounterCoord5` prefix so renamed clients can communicate with earlier 0.5.x builds. Clients on 0.4.x or earlier cannot participate in these sessions. The sender reserves space for the prefix and caps the payload at 239 bytes. It sends short bursts and reduces the sample rate as it approaches the [message allowance][send]. Releasing the mouse prioritizes the completed position. A successful [send result][results] only confirms that the client accepted the message. **Joined** counts clients that replied at least once in this session.
+Version 1.0.0 preserves the 0.5.0 message format. Each packet keeps the original `EncounterCoord5` prefix so renamed clients can communicate with earlier 0.5.x builds. Clients on 0.4.x or earlier cannot participate in these sessions. The sender reserves space for the prefix and caps the payload at 239 bytes. It sends short bursts and reduces the sample rate as it approaches the [message allowance][send]. Releasing the mouse prioritizes the completed position. A successful [send result][results] only confirms that the client accepted the message. **Joined** counts clients that replied at least once in this session.
 
 The addon matches `CHAT_MSG_ADDON` senders against complete first names and surnames, consistent with [Forever field reports][fullnames]. It checks `C_ChatInfo.InChatMessagingLockdown()`, pauses during an active encounter and respects the send result. `AreOutgoingAddonChatMessagesRestricted()` is included in diagnostics. [A Forever addon author observed delivery even when that flag was true][flag]. The implementation handles late joins, temporarily unavailable identities and interrupted transfers.
 
@@ -86,6 +97,8 @@ A late joiner or someone missing a final update can request the affected layouts
 The transferred maps live in a separate character workspace. The addon never sends the entire SavedVariables file. Personal drafts, manual checkpoints, raid warnings, notes and local settings are outside the transfer. Ability markers use the original encounter row number. The game supplies its texture and the overlay renderer uses local effect data. A selection gesture transmits token and arrow membership plus one displacement.
 
 [Reactions.lua](LockIn/Reactions.lua) checks the actual sender, the live session, boss setup and stable phase ID. A one-second sender limit, sequence checks and a short expiry keep reactions independent of readiness and layout traffic. [Emotes.lua](LockIn/Emotes.lua) reuses up to 40 noninteractive animated textures. Closed windows, private inspection, suspended sharing and ended sessions hide the layer.
+
+Pings use the same delivery budget after plan updates and repairs. A queued ping expires after one second. A new ping moves a single reusable ring, which fades after three seconds. The pointer lives outside the saved map, undo history and export canvas.
 
 ### Concurrent editors
 
@@ -117,7 +130,7 @@ The [Forever unit API](https://github.com/Gethe/wow-ui-source/blob/forever/Inter
 
 - The reference is [Forever build 71619][build] and the [1.60.1 interface number][interface]. Blizzard lists [1.60.2 as a test realm][ptr] at the research date. Check the fourth return value of `/dump GetBuildInfo()` on the target client when updating the manifest.
 - The [table of contents file][toc] declares the Lua modules in load order. [SavedVariables][saved] are per character, read at `PLAYER_LOGIN`. The client discovers [Bindings.xml][bindings] separately. No key is assigned by default.
-- The minimap button uses local textures and saves the selected icon and angle per character. The manifest also supplies [AddOn Compartment callbacks][compartment]. [Settings][settings] uses a canvas category with a standalone panel available as a fallback.
+- The launcher and AddOns list use one icon. Button visibility and position are per character. Two non-interactive rings pulse when a leader’s complete map is available but closed, or the viewer missed a paired ready check. Opening the map never submits an answer. The manifest also supplies [AddOn Compartment callbacks][compartment]. [Settings][settings] uses a canvas category with a standalone panel available as a fallback.
 - Each member extracts the same `LockIn` folder under the active [Forever installation][install], restarts WoW and enables the addon at character selection. For edits to already loaded Lua files, use `/reload`. See [Blizzard’s addon policy][policy] on free, readable code and limiting chat traffic.
 
 The extracted ZIP has a single directory, `LockIn`. It contains the manifest, `Bindings.xml`, the runtime Lua modules, 13 arena diagrams, target marks, UI textures, and credits. No font, preview scripts, generated spell substitutes or external executables are included.

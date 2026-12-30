@@ -253,7 +253,10 @@ return function(World,test,eq)
             eq(e.active,0)
             assert(not e.palette:IsVisible() and not e.button:IsVisible())
         end
-        for _,mode in ipairs({"map","guide","hidden"}) do
+        u.briefing.collapse:click()
+        c:cmd("guide")
+        assert(u.briefingFrame:IsVisible() and e.button:IsVisible())
+        for _,mode in ipairs({"map","hidden"}) do
             E.float(u,6)
             eq(e.active,1)
             e.button:click()

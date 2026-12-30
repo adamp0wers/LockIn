@@ -5,30 +5,43 @@ EC.Launcher=Launcher
 
 local TITLE="Lock In!"
 local DEFAULT_ANGLE=215
-local ICON_SIZE,ICON_COUNT,DEFAULT_ICON=34,36,31
-local PANEL_W,PANEL_H=536,494
+local ICON_SIZE,ICON=34,"UI/Minimap"
+local PANEL_W,PANEL_H=536,330
 
--- Keep the default separate from an explicit saved choice.
-function Launcher.iconChoice(db)
-    return db.minimapIcon or DEFAULT_ICON
+-- Only a complete live plan from the leader is an invitation.
+local function invitation(app,opened)
+    local v,r=app.net.remote,app.roster
+    if not v or not v.plan or v.ended or v.stale or app.net.locked or app.carry
+        or app.rosterPending or not r.leader or r.leader.online==false or r.isLeader then return end
+    if not v.missedSeen and EC.Ready.missed(app) then
+        if not opened then return "missed" end
+        v.missedSeen=true
+    end
+    if not app.window or not app.window.frame:IsShown() then return "closed" end
 end
 
-local function choiceLabel(id)
-    return string.format("%02d",id)
+-- The child frame runs only while visible. The button's own OnUpdate is
+-- reserved for dragging. Neither ring changes the hit area or the icon.
+local function animate(pulse)
+    local t=((GetTime()-pulse.started)/1.6)%1
+    local size=42+20*(1-(1-t)^2)
+    pulse.rim:SetAlpha(.62+.35*math.cos(2*math.pi*t))
+    pulse.wave:SetSize(size,size)
+    pulse.wave:SetAlpha(.92*(1-t)^2)
 end
 
-local function validIcon(id)
-    return type(id)=="number" and id>=1 and id<=ICON_COUNT and id%1==0
-end
-
-local function iconPath(id)
-    return string.format("UI/Choice%02d",id or DEFAULT_ICON)
-end
-
-local function applyIcon(texture,id)
-    if texture.ecIconID==id then return end
-    texture:SetTexture(K.asset(iconPath(id)))
-    texture.ecIconID=id
+local function makePulse(button)
+    local pulse=UI.child(button,0,0,ICON_SIZE,ICON_SIZE)
+    pulse:Hide()
+    pulse:EnableMouse(false)
+    pulse.rim=K.art(pulse,-4,-4,42,42,"UI/Selection","OVERLAY")
+    pulse.rim:SetVertexColor(1,.87,.54)
+    pulse.wave=K.art(pulse,0,0,42,42,"UI/Selection","ARTWORK")
+    pulse.wave:ClearAllPoints()
+    pulse.wave:SetPoint("CENTER",pulse,"CENTER",0,0)
+    pulse.wave:SetVertexColor(1,.73,.36)
+    pulse:SetScript("OnUpdate",animate)
+    return pulse
 end
 
 -- Bindings.xml and Blizzard's AddOn Compartment resolve these names globally.
@@ -42,6 +55,14 @@ end
 function LockIn_Toggle() command("") end
 function LockIn_OpenMap() command("map") end
 function LockIn_Compartment(_,button)
+    local app=EC.App
+    if button~="RightButton" and app.net and invitation(app) then
+        local win=app.window
+        if not win or not win.frame:IsShown() then app:show("follow")
+        elseif win.inspect then win:navigate("follow") end
+        Launcher.update(app,true)
+        return
+    end
     command(button=="RightButton" and "settings" or "")
 end
 
@@ -51,10 +72,17 @@ local function tooltip(owner,draggable)
     tip:SetOwner(owner,"ANCHOR_LEFT")
     tip:SetText(TITLE,1,.82,.51)
     if EC.App.net then
-        local state=EC.App:status()
-        tip:AddLine(state,.72,.81,.89)
+        local reason=invitation(EC.App)
+        if reason then
+            tip:AddLine(EC.App.roster.leader.name.." is sharing a live map.",1,.82,.42)
+            if reason=="missed" then tip:AddLine("Ready check missed.",1,.67,.45) end
+            tip:AddLine("Left-click to return to the live map.",1,1,1)
+        else
+            local state=EC.App:status()
+            tip:AddLine(state,.72,.81,.89)
+            tip:AddLine("Left-click to open or close.",1,1,1)
+        end
     end
-    tip:AddLine("Left-click to open or close.",1,1,1)
     tip:AddLine("Right-click for settings.",1,1,1)
     if draggable then tip:AddLine("Drag to reposition.",.75,.78,.81) end
     tip:Show()
@@ -76,11 +104,27 @@ local function position(state)
     button:SetPoint("CENTER",map,"CENTER",math.cos(angle)*rx,math.sin(angle)*ry)
 end
 
+function Launcher.update(app,opened)
+    local button=app.launcher and app.launcher.button
+    local reason=invitation(app,opened)
+    if not button then return end
+    if not button:IsShown() then reason=nil end
+    if reason==button.reminder then return end
+    button.reminder=reason
+    local pulse=button.pulse
+    if reason and not pulse:IsShown() then
+        pulse.started=GetTime()
+        animate(pulse)
+        pulse:Show()
+    elseif not reason then pulse:Hide() end
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then tooltip(button,true) end
+end
+
 local function updateButton(state)
     if not state.button then return end
-    applyIcon(state.button.icon,state.app.db.minimapIcon)
     position(state)
     state.button:SetShown(state.app.db.showMinimap)
+    Launcher.update(state.app)
 end
 
 local function bearing(x,y)
@@ -99,8 +143,9 @@ local function installButton(state,map)
     button:EnableMouse(true)
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
-    button.icon=K.art(button,0,0,ICON_SIZE,ICON_SIZE,iconPath(DEFAULT_ICON))
+    button.icon=K.art(button,0,0,ICON_SIZE,ICON_SIZE,ICON)
     button.icon:SetAlpha(.94)
+    button.pulse=makePulse(button)
 
     local function track()
         -- GetCenter uses minimap units, but the cursor uses physical pixels.
@@ -152,60 +197,10 @@ local function refreshPanels(state)
     if state.fallback then state.fallback:OnRefresh() end
 end
 
--- A gallery change only swaps the art. Keep the player's drag position and
--- visibility setting, even if their minimap is currently hidden.
-function Launcher.setIcon(app,id)
-    if not app or not app.db or (id~=nil and not validIcon(id)) then return false end
-    app.db.minimapIcon=id
-    local state=app.launcher
-    if state then
-        if state.button then applyIcon(state.button.icon,id) end
-        refreshPanels(state)
-    end
-    return true
-end
-
 local function resetButton(state)
     local db=state.app.db
-    db.minimapAngle,db.showMinimap,db.minimapIcon=DEFAULT_ANGLE,true,nil
+    db.minimapAngle,db.showMinimap=DEFAULT_ANGLE,true
     updateButton(state)
-end
-
-local function styleChoice(b)
-    b.icon:SetAlpha((b.active or b.hot) and 1 or .91)
-    b.ring:SetShown(b.active or b.hot==true)
-    b.ring:SetAlpha(b.active and 1 or .6)
-    b.checkBase:SetShown(b.active)
-    b.check:SetShown(b.active)
-end
-
-local function buildChoices(panel,body,app)
-    K.font(body,24,114,108,24,"Minimap icon",15,"d5dbe0","LEFT","bold")
-    panel.iconValue=K.font(body,134,114,126,24,"",14,"f3cc82","LEFT","bold")
-    panel.iconChoices={}
-    for i=1,ICON_COUNT do
-        local x,y=22+(i-1)%12*41,141+math.floor((i-1)/12)*42
-        local b=UI.child(body,x,y,40,40,"Button")
-        b.ecName=string.format("Minimap icon %02d",i)
-        b.icon=K.art(b,3,3,ICON_SIZE,ICON_SIZE,iconPath(i))
-        b.ring=K.art(b,0,0,40,40,"UI/Selection","OVERLAY")
-        b.checkBase=K.art(b,22,22,18,18,"UI/UnitDot","OVERLAY",1)
-        b.checkBase:SetVertexColor(.04,.03,.02)
-        b.check=K.art(b,24,24,14,14,"UI/Ready","OVERLAY",2)
-        b.check:SetVertexColor(1,.83,.5)
-        b:SetScript("OnEnter",function(s)
-            s.hot=true
-            styleChoice(s)
-            panel.iconValue:SetText(choiceLabel(i))
-        end)
-        b:SetScript("OnLeave",function(s)
-            s.hot=nil
-            styleChoice(s)
-            panel.iconValue:SetText(choiceLabel(Launcher.iconChoice(app.db)))
-        end)
-        b:SetScript("OnClick",function() Launcher.setIcon(app,i) end)
-        panel.iconChoices[i]=b
-    end
 end
 
 -- This canvas also works as a self-contained settings window on clients
@@ -228,7 +223,7 @@ local function makePanel(state,standalone)
         body:ClearAllPoints()
         body:SetPoint("TOP",panel,"TOP",0,0)
     end
-    panel.headerIcon=K.art(body,22,13,ICON_SIZE,ICON_SIZE,iconPath(DEFAULT_ICON))
+    panel.headerIcon=K.art(body,22,13,ICON_SIZE,ICON_SIZE,ICON)
     K.font(body,66,9,375,42,TITLE,24,"f0e8d7","LEFT","title")
     local function rule(y) UI.rect(body,23,y,PANEL_W-46,1,K.color("2c2f33")) end
     rule(59)
@@ -248,44 +243,35 @@ local function makePanel(state,standalone)
         K.font(body,24,y+29,PANEL_W-48,18,help,13,"aab6bf")
         rows[key]=b
     end
-    toggle("showMinimap",63,"Show minimap button","Left-click to toggle the window. Right-click for settings.")
-    buildChoices(panel,body,app)
-    panel.resetIcon=K.link(body,291,112,221,28,"Reset minimap button",function()
-        resetButton(state)
-        refreshPanels(state)
-    end,14,nil,"RIGHT")
-    rule(272)
-    toggle("autoOpen",278,"Open the leader's board automatically","Waits until you leave combat. Hidden boards still receive updates.")
-    toggle("highlight",328,"My spot","Highlight your character and raid group on the leader's map.")
+    toggle("showMinimap",63,"Show minimap button","A gold pulse calls you to the live map. Drag the button to move it.")
+    toggle("autoOpen",113,"Open the leader's board automatically","Waits until you leave combat. Hidden boards still receive updates.")
+    toggle("highlight",163,"My spot","Highlight your character and raid group on the leader's map.")
     panel.toggles=rows
-    rule(381)
-    K.font(body,24,389,226,31,"Window scale",15,"d5dbe0","LEFT","bold")
+    rule(216)
+    K.font(body,24,224,226,31,"Window scale",15,"d5dbe0","LEFT","bold")
     local function scale(step)
         db.scale=math.max(.6,math.min(1.5,math.floor(db.scale*10+step+.5)/10))
         if app.window then app.window:zoom(0) end
         refreshPanels(state)
     end
-    panel.smaller=K.tool(body,372,389,38,31,"-",function() scale(-1) end)
-    panel.percent=K.font(body,410,389,64,31,"",14,"f0e8d7","CENTER")
-    panel.larger=K.tool(body,474,389,38,31,"+",function() scale(1) end)
-    panel.resetWindow=K.link(body,24,420,271,26,"Reset window position and scale",function()
+    panel.smaller=K.tool(body,372,224,38,31,"-",function() scale(-1) end)
+    panel.percent=K.font(body,410,224,64,31,"",14,"f0e8d7","CENTER")
+    panel.larger=K.tool(body,474,224,38,31,"+",function() scale(1) end)
+    panel.resetWindow=K.link(body,24,256,271,26,"Reset window position and scale",function()
         app:command("reset")
         refreshPanels(state)
     end,14,nil,"LEFT")
-    rule(449)
-    panel.status=K.link(body,24,454,288,28,"Print status in chat    /lockin status",function()
+    panel.resetMinimap=K.link(body,300,256,212,26,"Reset minimap button",function()
+        resetButton(state)
+        refreshPanels(state)
+    end,14,nil,"RIGHT")
+    rule(285)
+    panel.status=K.link(body,24,290,288,28,"Print status    /lockin status",function()
         app:command("status")
     end,14,nil,"LEFT")
-    K.font(body,340,454,172,28,"v"..app.version,13,"8c99a5","RIGHT")
+    K.font(body,340,290,172,28,"v"..app.version,13,"8c99a5","RIGHT")
 
     function panel:OnRefresh()
-        local id=Launcher.iconChoice(db)
-        applyIcon(self.headerIcon,id)
-        self.iconValue:SetText(choiceLabel(id))
-        for i,b in ipairs(self.iconChoices) do
-            b.active=i==id
-            styleChoice(b)
-        end
         for key,b in pairs(rows) do
             b.mode:SetText(db[key] and "On" or "Off")
             UI.tint(b.edge,K.color(db[key] and "977a4c" or "40444a"))
@@ -314,9 +300,6 @@ local function makePanel(state,standalone)
     end
     panel:SetScript("OnSizeChanged",fit)
     panel:SetScript("OnShow",function() fit() panel:OnRefresh() end)
-    panel:SetScript("OnHide",function()
-        for _,b in ipairs(panel.iconChoices) do b.hot=nil end
-    end)
     if standalone then
         panel:SetFrameStrata("DIALOG")
         panel:SetPoint("CENTER",UIParent,"CENTER",0,0)
@@ -335,7 +318,6 @@ end
 
 function Launcher.install(app)
     local db=app.db
-    if not validIcon(db.minimapIcon) then db.minimapIcon=nil end
     db.showMinimap=db.showMinimap~=false
     local angle=db.minimapAngle
     if type(angle)~="number" or angle~=angle or angle<0 or angle>=360 then
@@ -344,8 +326,7 @@ function Launcher.install(app)
     local state=app.launcher or {app=app}
     app.launcher=state
     local map=Minimap or (MinimapCluster and MinimapCluster.MinimapContainer and MinimapCluster.MinimapContainer.Minimap)
-    if map and not state.button then installButton(state,map)
-    elseif state.button then applyIcon(state.button.icon,db.minimapIcon) end
+    if map and not state.button then installButton(state,map) end
     if not state.category and Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
         state.panel=state.panel or makePanel(state,false)
         local ok,category=pcall(Settings.RegisterCanvasLayoutCategory,state.panel,TITLE)

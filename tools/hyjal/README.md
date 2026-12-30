@@ -25,8 +25,9 @@ node import.cjs "$HOME\Downloads\Hyjal-Summit-GPT-Handoff.zip" --check
 ```
 
 The importer writes `LockIn/Hyjal.lua` and textures under
-`Media/Arenas`, `Media/Marks` and `Media/Spells`. Run `python tools/build.py`
-from the project root to rebuild the addon ZIP after making changes.
+`Media/Arenas`, `Media/Marks` and `Media/Spells`. Run `python tools/build.py --test`
+from the project root to test changes. Complete the [loot review](../../README.md#review-loot-before-packaging)
+before rebuilding the ZIP with `python tools/build.py`.
 
 Lua lists are 1-based. Wing values remain 0 through 4. The board applies
 the guide's crop to each 1024 × 1024 arena using texture coordinates.

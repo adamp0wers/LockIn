@@ -343,6 +343,72 @@ return function(World,test,eq)
         assert(not n.autoResponse)
     end)
 
+    test("a slot change before the roster refresh cannot move native answers between players",function()
+        for _,mode in ipairs({"RAID","PARTY"}) do
+            local w,l,a,b,n,u=group(mode)
+            -- Only slots 1 and 2 have connected addon clients during the swap.
+            w.clients[3]=nil
+            u.action:click()
+            w:advance(1)
+            w.roster[3],w.roster[4]=w.roster[4],w.roster[3]
+            w:notify("GROUP_ROSTER_UPDATE")
+            local third=mode=="RAID" and "raid3" or "party2"
+            local fourth=mode=="RAID" and "raid4" or "party3"
+            l.env.GetReadyCheckStatus=function(unit)
+                if unit==fourth then return "notready" end
+            end
+            -- Both the confirmation and final status sample precede the scan.
+            l:event("READY_CHECK_CONFIRM",third,true)
+            n:finish()
+            w:advance(1)
+            check(w,false,"ready","noanswer","ready","notready")
+            assert(not n.autoResponse)
+        end
+    end)
+
+    test("a player joining after the check gets the roster without a missed-check reminder",function()
+        local w,l,a,b,n,u=group()
+        u.action:click()
+        w:advance(1)
+        n:finish()
+        w:advance(1)
+        w.roster[5]=World.new(5,"RAID").roster[5]
+        local newcomer=w:add(5)
+        w:notify("GROUP_ROSTER_UPDATE")
+        w:advance(12,.1)
+        check(w,false,"ready","noanswer","noanswer","noanswer","noanswer")
+        assert(newcomer.app.readyCheck.published and newcomer.app.window.frame:IsVisible())
+        assert(not newcomer.EC.Ready.missed(newcomer.app))
+        assert(a.EC.Ready.missed(a.app))
+        assert(not n.autoResponse)
+    end)
+
+    test("a local confirmation suppresses a lost-result reminder without changing the published roster",function()
+        for _,yes in ipairs({true,false}) do
+            local w,l,a,b,n,u=group()
+            n.delay=true
+            u.action:click()
+            n:begin(5)
+            w:advance(1)
+            assert(a.app.readyCheck.published)
+            w.onSend=function(m)
+                if m.from==1 and m.data:match("^Rr") then m.drop=2 end
+            end
+            w:notify("READY_CHECK_CONFIRM","raid2",yes)
+            eq(status(a)[a.app.roster.me],"waiting")
+            n:finish()
+            w:advance(5,.1)
+            eq(status(l)[a.app.roster.me],yes and "ready" or "notready")
+            eq(status(a)[a.app.roster.me],"noanswer")
+            assert(not a.EC.Ready.missed(a.app))
+            assert(b.EC.Ready.missed(b.app))
+            assert(not n.autoResponse)
+            w.onSend=nil
+            w:advance(8,.1)
+            eq(status(a)[a.app.roster.me],yes and "ready" or "notready")
+        end
+    end)
+
     test("failed ready reports and a response burst leave the next draw and final board first in line",function()
         local w,l,a,b,n,u=group()
         n.delay=true

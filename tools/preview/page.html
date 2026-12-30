@@ -38,6 +38,12 @@ nav,.controls,.exports{gap:var(--gap)}
 #minimap,#settings{width:36px;height:36px;border-radius:50%;color:var(--gold)}
 #minimap canvas{display:block;width:100%;height:100%}
 #minimap:hover{box-shadow:0 0 9px #eac07e42}
+#minimap.invited::before,#minimap.invited::after{content:"";position:absolute;inset:-3px;border:2px solid #ffd88c;border-radius:50%;pointer-events:none}
+#minimap.invited::before{box-shadow:0 0 8px #ffb94099;animation:inviteRim 1.6s ease-in-out infinite}
+#minimap.invited::after{animation:inviteWave 1.6s ease-out infinite}
+@keyframes inviteRim{50%{opacity:.32}}
+@keyframes inviteWave{from{transform:scale(1);opacity:.92}to{transform:scale(1.48);opacity:0}}
+@media(prefers-reduced-motion:reduce){#minimap.invited::before,#minimap.invited::after{animation:none}}
 #settings{border:1px solid #715530}
 #settings svg{width:21px;height:21px}
 input{accent-color:var(--gold)}
@@ -401,12 +407,12 @@ function showRanks(){
     handoff.dataset.tip="Pass raid lead to "+name;
     query("#readySim span").textContent=name+" · Ready check";
 }
-window.ecState=function(client,mode,name,subtitle,tank,healer,dps,boss,phase,small,live,locked,covered,options,icon,scale,positions,minimapChoice,isAssistant,editing,isLeader,player){
+window.ecState=function(client,mode,name,subtitle,tank,healer,dps,boss,phase,small,live,locked,covered,options,icon,scale,positions,reminder,isAssistant,editing,isLeader,player){
     const v=panels[client];
     v.frame=options||v.window;
     v.minimapIcon=icon;
     v.state={mode,name,subtitle,tank:!!tank,healer:!!healer,dps:!!dps,
-        boss,phase,small:!!small,live,locked,covered:!!covered,settings:!!options,minimap:!!icon,scale,positions,minimapChoice,
+        boss,phase,small:!!small,live,locked,covered:!!covered,settings:!!options,minimap:!!icon,scale,positions,reminder:reminder||null,
         assistant:!!isAssistant,editing:!!editing,leader:!!isLeader,player,client};
 };
 window.ecChat=function(client,message){
@@ -560,7 +566,7 @@ function editControl(view,n,win){
     }
     el.syncing=true;el.hidden=false;
     el.classList.toggle("inline",!!opts.inline);
-    el.classList.toggle("search",n.name==="Search encounters");
+    el.classList.toggle("search",n.name==="Search encounters"||n.name==="Search loot");
     el.setAttribute("aria-label",n.name||"Edit text");
     if(el.value!==n.text)el.value=n.text||"";
     const px=100/win.width,py=100/win.height;
@@ -572,6 +578,7 @@ function editControl(view,n,win){
         font:font(Math.max(opts.inline?8:12,(n.size||14)*factor),n.serif,n.bold)
     });
     if(opts.focus&&!view.section.hidden&&document.activeElement!==el)el.focus({preventScroll:true});
+    if(!opts.focus&&n.name==="Search loot"&&document.activeElement===el)el.blur();
     if(opts.selection!=null&&opts.selection!==el.selectionId){
         el.selectionId=opts.selection;
         el.setSelectionRange(stringOffset(el.value,opts.start),stringOffset(el.value,opts.end));
@@ -640,10 +647,16 @@ function canExport(v){
     return !v.canvas.hidden&&v.nodes.get(v.surface)?.visible&&!v.state.covered&&!v.state.settings;
 }
 const minimap=query("#minimap"),settings=query("#settings"),miniCanvas=minimap.querySelector("canvas");
-let lastIcon;
+let lastIcon,lastReminder;
 function renderMinimap(){
     const icon=active.nodes.get(active.minimapIcon);
-    if(icon===lastIcon)return;
+    const reminder=active.state?.reminder;
+    if(icon===lastIcon&&reminder===lastReminder)return;
+    lastReminder=reminder;
+    minimap.classList.toggle("invited",!!reminder);
+    minimap.dataset.tip=reminder?(reminder==="missed"?"Ready check missed":"Live map available")+" · Click to return":
+        "Toggle addon · Right-click for settings";
+    minimap.setAttribute("aria-label",minimap.dataset.tip);
     lastIcon=icon;
     minimap.hidden=!icon;
     settings.hidden=!!icon;
@@ -778,7 +791,7 @@ for(const v of sides){
         el.setPointerCapture(e.pointerId);
         v.motion=null;
         pending={v,hit,x,y,moved:false,id:e.pointerId,key:e.button===2?"RightButton":"LeftButton"};
-        if(hit.action!=="button")dispatch("down",v.id,x,y,pending.key,hit.id);
+        if(hit.action!=="button")dispatch("down",v.id,x,y,pending.key,hit.id,e.altKey);
         if(hit.action==="pick"&&v.state.editing)el.style.cursor="grabbing";
     };
     el.onpointermove=e=>{
@@ -981,16 +994,15 @@ async function initialize(){
     await Promise.all(sprites.map(requestTexture));
     action=fengari.load(/*LUA_BUNDLE*/,"@ECPreview")();
     let visit="";
-    function useChoice(){
+    function usePreviewOptions(){
         const options=new URLSearchParams(location.hash.slice(1));
         const cleared=options.get("cleared")||"";
         if(cleared!==visit){
             visit=cleared;
-            action("visit",leader.id,0,0,cleared);
+            dispatch("visit",leader.id,0,0,cleared);
         }
-        const icon=Number(options.get("icon")),boss=Number(options.get("boss"));
-        if(Number.isInteger(icon)&&icon>=1&&icon<=36)action("icon",active.id,icon);
-        if(Number.isInteger(boss)&&boss>=1&&boss<=13)action("openBoss",leader.id,boss);
+        const boss=Number(options.get("boss"));
+        if(Number.isInteger(boss)&&boss>=1&&boss<=13)dispatch("openBoss",leader.id,boss);
         const picker=options.get("picker");
         if(["gallery","list","spotlight"].includes(picker))dispatch("picker",leader.id,0,0,picker);
         if(location.hash==="#handoff"){
@@ -998,8 +1010,8 @@ async function initialize(){
             dispatch("handoff",leader.id);
         }
     }
-    useChoice();
-    addEventListener("hashchange",useChoice);
+    usePreviewOptions();
+    addEventListener("hashchange",usePreviewOptions);
     if(location.hash==="#roster")selectView("both");
     render();
     await Promise.all(sides.flatMap(v=>v.waiting||[]));

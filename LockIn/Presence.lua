@@ -5,7 +5,7 @@ EC.Presence = P
 -- A receipt confirms delivery. Only V confirms that the live map is visible.
 -- No character names, notes, or details of a private preview go on the wire.
 local reason = {
-    C="Closed", H="UI hidden", G="Guide", M="Other map",
+    C="Closed", H="UI hidden", G="Other screen", M="Other map",
     D="Other phase", S="Syncing", O="Offline", E="Expired", Z="No report",
 }
 local answer={Y="ready",N="notready",W="waiting",T="noanswer",O="offline"}
@@ -24,7 +24,6 @@ local function visible(app,plan)
     local w=app.window
     if not w or not w.frame:IsShown() then return "C" end
     if not w.frame:IsVisible() then return "H" end
-    if w.mode=="guide" then return "G" end
     if w.inspect or w.mode~=(plan.boss and "map" or "generic") then return "M" end
     if plan.boss and (w.boss~=plan.boss or (w.small==true)~=(plan.small==true)) then return "M" end
     if w.phaseShown~=plan.active then return "D" end

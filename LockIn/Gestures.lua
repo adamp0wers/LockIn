@@ -22,6 +22,7 @@ local function enemy(self,name)
 end
 
 function Win:cancel()
+    self.pingArmed=nil
     EC.Selection.clear(self)
     self.iconTap=nil
     self.gesture,self.pick,self.localPreview,self.arrowStart=nil,nil,nil,nil
@@ -82,6 +83,18 @@ function Win:press(key)
     if self.activeInput or not self.app:editable() or (key~="LeftButton" and key~="RightButton") then return end
     local x,y,inside=self:cursor()
     if not inside then return end
+    -- Consume the shortcut before hit-testing, even on top of a marker
+    -- with Erase selected. Neither a cooldown nor a pause is an edit.
+    if self.pingArmed or (key=="LeftButton" and IsAltKeyDown() and
+        (self.app.net.out or self.app.net.remote)) then
+        if self.pingArmed then self:cancel() self:refresh() end
+        if key=="LeftButton" and not EC.Reactions.ping(self.app,x,y) then
+            if not self.app.net.out then self:message("Only the presenter can ping.")
+            elseif self.app:sharingPaused() then self:message("Pings are paused.")
+            else self:message("Wait a moment before pinging again.") end
+        end
+        return
+    end
     -- Cancel an unfinished action before treating a right-click as erasure.
     -- In particular, don't delete the unit under a pending palette drop.
     if key=="RightButton" and (self.pick or self.gesture or self.arrowStart or self.selection) then
@@ -233,6 +246,7 @@ local function idle(self,page,x,y,inside,readOnly)
 end
 
 function Win:track()
+    if self.pingArmed then return end
     local g=self.gesture
     if not self.app:editable() then
         local page=self.canvas.page

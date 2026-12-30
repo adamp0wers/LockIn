@@ -44,7 +44,6 @@ async function texture(key) {
         const png=await sharp(pixels,{raw:{width:128,height:128,channels:4}}).png().toBuffer();
         return "data:image/png;base64,"+png.toString("base64");
     }
-    if (key==="Minimap") key="Choice31";
     const src = fs.readFileSync(path.join(media,"UI",key+".tga"));
     const width=src.readUInt16LE(12),height=src.readUInt16LE(14);
     assert(src[2]===2 && src[16]===32 && src[17]===8);

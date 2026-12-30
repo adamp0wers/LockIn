@@ -140,8 +140,10 @@ return function(World,test,eq)
             local win=c:cmd()
             for pass=1,2 do
                 if pass==2 then win.briefing.collapse:click() end
-                for _,mode in ipairs({"map","guide","generic","map"}) do
+                for _,mode in ipairs({"map","generic","map"}) do
                     c:cmd(mode)
+                    eq(win.mode,mode)
+                    eq(win.briefingFrame:IsVisible(),mode=="map" and pass==1)
                     local button=control(c)
                     eq(button.ecName,"Check versions")
                     eq(button.caption:GetText(),"Check versions")

@@ -3,7 +3,7 @@ local UI,K,B,H=EC.UI,EC.Kit,EC.Board,EC.Hyjal
 local Win={}
 Win.__index=Win
 EC.Window=Win
-local W,EDIT_H,VIEW_H,GUIDE_W,GUIDE_H=1080,850,784,1210,814
+local W,EDIT_H=1080,744
 local BASE,RAIL,INSET,LINE="08090b","030405","0d0f12","292c32"
 local GOLD,LINK,TEXT,TITLE,MUTED="eac07e","afcde3","d5dbe0","f0e8d7","a4b0b9"
 local function rect(f,x,y,w,h,color,layer,sub)
@@ -52,16 +52,9 @@ local function buildHead(self)
     self.percent=K.font(top,893,0,48,53,"100%",13,MUTED,"CENTER")
     self.plus=K.link(top,941,8,34,37,"+",function() self:zoom(.1) end,20)
     self.close=K.link(top,997,8,68,37,"Close",function() self.frame:Hide() end,15)
-    local function tab(x,w,title,mode)
-        local b=K.link(top,x,54,w,43,title,function()
-            self:navigate(mode,self.boss)
-        end,15)
-        b.bar=rect(b,0,41,w,2,GOLD,"ARTWORK")
-        return b
-    end
-    self.bossTab=tab(20,73,"Boss map","map")
-    self.guideTab=tab(103,90,"Raid guide","guide")
-    self.guideTab.ecName="Raid guide"
+    self.bossTab=K.link(top,20,54,94,43,"Boss map",function()
+        self:navigate("map",self.boss)
+    end,15,LINK,"LEFT")
     self.back=K.link(top,748,56,161,38,"Return to live",function()
         self:navigate(self.app:editable() and "current" or "follow")
     end,14,GOLD,"RIGHT","bold")
@@ -234,7 +227,7 @@ local function buildTools(self)
 end
 
 local function buildDialog(self)
-    local mask=UI.child(self.content,0,0,GUIDE_W,GUIDE_H)
+    local mask=UI.child(self.content,0,0,W,EDIT_H)
     self.modal=mask
     mask:SetFrameLevel(self.content:GetFrameLevel()+40)
     mask:EnableMouse(true)
@@ -329,7 +322,7 @@ function Win:dialog(title,initial,maxLetters,callback,multiline)
     if not self.modal then buildDialog(self) end
     self:dismiss()
     self.input=self.dialogInput
-    local hadPreview=self.localPreview
+    local hadPreview=self.localPreview or self.pingArmed
     self:cancel()
     if hadPreview then self:refresh() end
     self:menuHide()
@@ -485,6 +478,7 @@ function Win:menuHide()
 end
 
 function Win:menu(x,y,width,options,active,callback)
+    if self.briefing and self.briefing.loot then self.briefing.loot:blur() end
     if self.inlineCurrent then self:dismiss() end
     self:menuHide()
     self:cancel()
@@ -560,8 +554,6 @@ function Win.new(app)
     self.content=K.windowContent(f,W,EDIT_H)
     self.editor=UI.child(self.content,0,0,W,EDIT_H)
     self.editorFill=K.fill(self.editor,BASE,"BACKGROUND",-7)
-    self.guideFrame=UI.child(self.content,0,0,GUIDE_W,GUIDE_H)
-    self.guideFrame:Hide()
     buildHead(self)
     buildRack(self)
     buildTools(self)
@@ -572,6 +564,7 @@ function Win.new(app)
     self.canvas.app=app
     local surface=self.canvas.surface
     surface:SetScript("OnMouseDown",function(_,key)
+        if self.briefing and self.briefing.loot then self.briefing.loot.search:ClearFocus() end
         if self.activeInput and self.activeInput.ecInline then self.activeInput:ClearFocus() return end
         if self.rosterPanel:IsShown() then self.rosterPanel:Hide() self:refresh() return end
         self:press(key)
@@ -583,6 +576,7 @@ function Win.new(app)
     self.waitLabel=K.font(self.waiting,10,0,600,66,"Waiting for the group leader to start a plan.",17,TEXT,"CENTER")
     f:SetScript("OnHide",function()
         EC.MapCopy.close(self)
+        if self.briefing and self.briefing.loot then self.briefing.loot:blur() end
         EC.AbilityHover.clear(self)
         EC.Emotes.close(self)
         local suspended=f:IsShown()
@@ -602,7 +596,8 @@ function Win.new(app)
         -- Hiding the entire game UI (for example during a cinematic) also
         -- fires OnHide. Only an explicit close should end a presentation.
         if suspended then self.resumeAfterHide=true
-        elseif self.app.net.out then self.app.net:stop() end
+        elseif self.app.net.out then self.app.net:stop()
+        elseif EC.Launcher then EC.Launcher.update(self.app) end
     end)
     f:SetScript("OnShow",function()
         if self.resumeAfterHide then
@@ -665,7 +660,7 @@ function Win:navigate(mode,index,small)
     local r=app.net.remote
     local editable=app:editable()
     if index and not H.encounters[index] then return end
-    if mode~="map" and mode~="guide" and mode~="generic" and mode~="follow"
+    if mode~="map" and mode~="generic" and mode~="follow"
         and mode~="present" and mode~="current" then return end
     if mode=="current" then
         if editable then mode=app.plan.boss and "map" or "generic" index,small=app.plan.boss,app.plan.small
@@ -709,13 +704,13 @@ function Win:navigate(mode,index,small)
         else self.inspect=app:starter(index,small) end
     elseif mode=="generic" then
         if editable then
-            -- Opening a private custom board from a boss guide ends any
+            -- Opening a private custom board from a boss map ends any
             -- presentation first. Its saved names never leak to that raid.
             if app.plan.boss and app.net.out then app.net:stop() end
             app:selectBoss(nil)
             db.lastView="generic"
         else self.follow=true end
-    elseif mode=="guide" then db.guideBoss=index end
+    end
     self.boss,self.small=index,small
     self.mode=mode
     self.navigating=nil
@@ -760,10 +755,6 @@ function Win:enemyHover(name)
 end
 
 function Win:labels()
-    if self.mode=="guide" then
-        if self.guide then self.guide:status() end
-        return
-    end
     local app=self.app
     local reporting=self:updateViewers()
     local status,color=app:status(reporting)
@@ -774,12 +765,6 @@ function Win:labels()
     self.status:SetText(status)
     UI.textColor(self.status,color)
     self:boardFeedback()
-end
-
-local function setTab(b,chosen)
-    b.ecColor=K.color(chosen and GOLD or LINK)
-    b.bar:SetShown(chosen)
-    K.restyle(b)
 end
 
 function Win:head(plan,phase,canChoose)
@@ -796,8 +781,6 @@ function Win:head(plan,phase,canChoose)
     self.count:SetText(string.format("%02d / %02d",self.boss,#H.encounters))
     K.enabled(self.previous,map)
     K.enabled(self.nextBoss,map)
-    setTab(self.bossTab,map)
-    setTab(self.guideTab,false)
     self:phaseButtons(list,phase,canChoose)
     self.prevSlot:SetShown(generic and edit)
     self.nextSlot:SetShown(generic and edit)
@@ -830,33 +813,24 @@ end
 
 function Win:layout()
     if self.positions and (self.boss~=self.positions.boss or self.mode~="map") then self:endPositions() end
-    local guide=self.mode=="guide"
-    local board=not guide
     local edit=self.editing
     local encounter=self.mode=="map"
     local pinned=encounter and not self.app.db.briefingCollapsed
     if not pinned then EC.AbilityHover.clear(self) end
-    local w=guide and GUIDE_W or pinned and W+412 or W
-    local h=guide and GUIDE_H or edit and EDIT_H or VIEW_H
-    if encounter then h=edit and 728 or 676
-    elseif board then h=edit and 744 or 698 end
+    local w=pinned and W+412 or W
+    local h=encounter and (edit and 728 or 676) or (edit and EDIT_H or 698)
     if w~=self.width or h~=self.height then
         self.width,self.height=w,h
         K.sizeWindow(self.content,w,h)
         self.editor:SetSize(w,h)
         self:zoom(0)
     end
-    self.editor:SetShown(not guide)
-    self.guideFrame:SetShown(guide)
     self:layoutWorkspace(encounter,pinned)
-    self.palette:SetShown(board and edit)
+    self.palette:SetShown(edit)
     self.footer:SetShown(self.mode=="generic")
     if self.mode=="generic" then K.place(self.footer,self.editor,edit and 676 or 412,edit and 106 or 61) end
-    if not board then self.popup:Hide() end
-    self.canvas.root:SetShown(board)
     self.waiting:Hide()
-    if not board or not edit or self.pick then self.rosterPanel:Hide() end
-    if not board then return end
+    if not edit or self.pick then self.rosterPanel:Hide() end
     local scale=self.canvas.root:GetScale()
     local boardTop=encounter and (edit and 128 or 76) or (edit and 144 or 98)
     K.place(self.canvas.root,self.editor,0,boardTop/scale)
@@ -868,6 +842,7 @@ function Win:refresh(reason)
     local app=self.app
     local edit=app:editable()
     local r=app.net.remote
+    if self.pingArmed and (not app.net.out or app:sharingPaused()) then self:cancel() end
     local changedRole=self.editing~=nil and self.editing~=edit
     self.editing=edit
     if changedRole or reason=="reset" then
@@ -878,14 +853,6 @@ function Win:refresh(reason)
         self.follow=not edit
     elseif self.inlineCurrent and not self.inlineCurrent() then
         self:dismiss()
-    end
-    if self.mode=="guide" then
-        if reason=="motion" or reason=="expire" then return end
-        EC.Emotes.close(self)
-        self:layout()
-        if not self.guide then self.guide=EC.Guide.new(self,self.guideFrame) end
-        self.guide:refresh(self.boss,self.small)
-        return
     end
     local plan,page,idx
     if self.inspect and not edit then
@@ -916,7 +883,7 @@ function Win:refresh(reason)
         self.waitLabel:SetText(r and not r.ended and "Receiving the leader’s plan…" or "Waiting for the group leader to start a plan.")
     end
     if edit and page then
-        for name,b in pairs(self.tools) do K.state(b,true,self.tool==name and not self.pick) end
+        for name,b in pairs(self.tools) do K.state(b,true,self.tool==name and not self.pick and not self.pingArmed) end
         K.enabled(self.undo,#app.past>0)
         K.enabled(self.redo,#app.future>0)
         K.state(self.rosterToggle,true,self.rosterPanel:IsShown())

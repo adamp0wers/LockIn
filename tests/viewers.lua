@@ -210,7 +210,7 @@ return function(World,test,eq)
         eq(w.overBudget,nil)
     end)
 
-    test("the hovered list updates open, hidden, guide, offline and unreported players in place",function()
+    test("the hovered list keeps Briefing readers present and updates absent players in place",function()
         local w=World.new(8,"RAID")
         local versions={}
         for i=1,6 do
@@ -227,11 +227,12 @@ return function(World,test,eq)
         roster(l,versions,l.app.version,{[6]="Closed",[7]="No report",[8]="Offline"})
         w.clients[2].app.window.briefing.collapse:click()
         w.clients[3]:cmd("guide")
+        w.clients[3].app.window.briefing.tabs.notes:click()
         w.clients[4].env.UIParent:Hide()
         w.clients[5].app.window:navigate("map",5,true)
         w:advance(1)
         assert(panel:IsVisible())
-        roster(l,versions,l.app.version,{[3]="Guide",[4]="UI hidden",[5]="Other map",
+        roster(l,versions,l.app.version,{[4]="UI hidden",[5]="Other map",
             [6]="Closed",[7]="No report",[8]="Offline"})
         w.clients[2].app.window.showBriefing:click()
         w.clients[3]:cmd("map")
@@ -243,7 +244,7 @@ return function(World,test,eq)
         leave(win,win.viewers)
     end)
 
-    test("viewing controls stay clear of navigation on the boss map, guide and custom boards",function()
+    test("viewing controls stay clear of navigation with either Briefing width and custom boards",function()
         local w=World.new(2,"INSTANCE_CHAT")
         local l,g=w:add(1,nil,{854,480}),w:add(2,nil,{1920,1080})
         local versions={l.app.version,g.app.version}
@@ -262,13 +263,15 @@ return function(World,test,eq)
                 if pass==2 then win.briefing.collapse:click() end
                 verify(c,{})
                 c:cmd("guide")
+                assert(win.briefingFrame:IsVisible() and win.canvas.surface:IsVisible())
+                win.briefing.tabs.calls:click()
                 w:advance(.9)
-                verify(c,{[c.id]="Guide"})
+                verify(c,{})
                 c:cmd("map")
                 w:advance(.9)
                 verify(c,{})
             end
-            win.showBriefing:click()
+            eq(win.briefing.tab,"calls")
         end
         l:cmd("stop")
         w:advance(.7)

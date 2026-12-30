@@ -57,7 +57,8 @@ return function(World,test,eq)
         if u.versionBadge and u.versionBadge~=u.viewers then buttons[#buttons+1]=u.versionBadge end
         layout(u.header,buttons)
         assert(u.previous:IsVisible() and u.previous:IsEnabled() and u.nextBoss:IsVisible() and u.nextBoss:IsEnabled())
-        for _,v in ipairs({u.status,u.count,u.title,u.percent,u.guideTab,
+        assert(not u.guideTab and not u.guideFrame and not u.guide,"standalone guide returned")
+        for _,v in ipairs({u.status,u.count,u.title,u.percent,
             u.bossTab,u.plus,u.minus,u.close,u.more.caption,
             u.dismissMap.caption,u.showBriefing.caption}) do
             assert(not v:IsVisible(),"extra header label or control "..(v.ecName or v:GetText()))
@@ -87,7 +88,7 @@ return function(World,test,eq)
 
     local function strip(c)
         local u=c.app.window
-        local buttons={u.tools.Move,u.tools.Arrow,u.tools.Erase,u.undo,u.redo,
+        local buttons={u.tools.Move,u.tools.Arrow,u.tools.Erase,u.pingButton,u.undo,u.redo,
             u.copyMap,u.saveLayout,u.loadLayout,u.copyNext,u.picks[1],u.picks[2],
             u.picks[3],u.markToggle,u.labelControl,u.rosterToggle,u.adds,u.bossControl}
         for _,b in ipairs(u.enemies) do buttons[#buttons+1]=b end
@@ -128,7 +129,7 @@ return function(World,test,eq)
         assert(not t:IsVisible(),"lingering hint for "..title)
     end
 
-    local common={["Raid guide"]=true,Settings=true}
+    local common={Settings=true}
     local edits={["Save layout"]=true,["Load layout"]=true,["Copy to next phase"]=true,
         ["Rename phase"]=true,["Delete phase"]=true,["Reset map"]=true,["Clear map"]=true}
     local legacyEdits={["Save baseline"]=true,["Load baseline"]=true,["Reset map"]=true,["Clear map"]=true}
@@ -155,7 +156,7 @@ return function(World,test,eq)
             end
         end
         assert(rows.Settings,"missing Settings")
-        eq(rows["Raid guide"]~=nil,u.mode~="generic","duplicate or missing Raid guide")
+        assert(not rows["Raid guide"],"retired Raid guide entry in More")
         return rows
     end
 
@@ -207,7 +208,8 @@ return function(World,test,eq)
             check()
             u:toggleBriefing() check()
             u:zoom(-.4) check()
-            u:navigate("guide",1) check()
+            c:cmd("guide") check()
+            assert(u.briefingFrame:IsVisible() and u.canvas.surface:IsVisible())
             u:navigate("map",13) check()
             u:toggleBriefing() check()
             u:zoom(.9) check()
@@ -265,6 +267,22 @@ return function(World,test,eq)
         eq(#w.messages,0)
     end)
 
+    test("the live ping tool stays clear of every editing control with the briefing open and collapsed",function()
+        local w=World.new(2,"RAID")
+        local l=w:add(1,nil,{1366,768})
+        w:add(2)
+        local u=l:cmd("live")
+        w:advance(.6)
+        for pass=1,2 do
+            if pass==2 then u.briefing.collapse:click() end
+            for i in ipairs(l.EC.Hyjal.encounters) do
+                u:navigate("map",i,false)
+                assert(u.pingButton:IsVisible())
+                strip(l)
+            end
+        end
+    end)
+
     test("boss arrows wrap the list, restore the selected phase and keep viewer navigation local",function()
         local w=World.new(2,"RAID")
         local l,g=w:add(1),w:add(2)
@@ -312,6 +330,7 @@ return function(World,test,eq)
         tip(w,u,u.previous,"Previous boss")
         tip(w,u,u.nextBoss,"Next boss")
         tip(w,u,u.addPhase,"Add phase")
+        tip(w,u,u.copyMap,"Copy map","Open a clean map to snip with Win+Shift+S.")
         tip(w,u,u.saveLayout,"Save layout","Save this phase on your character.")
         assert(not u.loadLayout:IsEnabled())
         tip(w,u,u.loadLayout,"Load layout","Restore your saved layout for this phase.")
@@ -371,12 +390,10 @@ return function(World,test,eq)
             local u=c:cmd()
             more(u)["Clear map"]:click()
             u.briefing.tabs.roles:click()
-            local images={}
             for i,name in ipairs(roles) do
                 local atlas="UI-LFG-RoleIcon-"..name
                 local native=mode=="native" or mode=="partial" and i~=2
                 local asset=native and atlas or c.EC.Kit.asset("UI/"..name)
-                images[asset]=true
                 local button=u.picks[i]
                 tip(w,u,button,name)
                 eq(button.image.texture,asset)
@@ -387,11 +404,13 @@ return function(World,test,eq)
                 eq(marker.icon.texture,asset)
                 eq(marker.glyph:GetText(),name:sub(1,1).."1")
             end
+            u.briefing.collapse:click()
             c:cmd("guide")
-            for _,f in ipairs(c.widgets) do
-                if f.kind=="Texture" and f:IsVisible() and f.texture then images[f.texture]=nil end
+            eq(u.briefing.tab,"roles")
+            for i=1,#roles do
+                assert(u.briefing.roleArt[i]:IsVisible())
+                eq(u.briefing.roleArt[i].texture,u.picks[i].image.texture)
             end
-            assert(not next(images),"role missing in full raid guide")
         end
     end)
 
@@ -506,7 +525,7 @@ return function(World,test,eq)
         end
     end)
 
-    test("More and the boss list share a menu, phase buttons stay direct, and the guide opens Settings",function()
+    test("More opens Settings and the old guide command expands Briefing on the same phase",function()
         local w=World.new(1,"SOLO")
         local c=w:add(1)
         c.env.Minimap=c.env.CreateFrame("Frame",nil,c.env.UIParent)
@@ -542,21 +561,52 @@ return function(World,test,eq)
         u.showBriefing:click()
         assert(u.briefingFrame:IsVisible() and not u.showBriefing:IsVisible())
         assert(u.phaseTabs[2].active)
-        more(u)["Raid guide"]:click()
-        eq(u.mode,"guide")
-        assert(not u.more:IsVisible())
-        assert(not u.guide.returnLive:IsVisible(),"no presentation to return to")
-        assert(u.guide.settings:IsVisible())
-        layout(u.guideFrame,{u.guide.refs,u.guide.settings,u.guide.previous,u.guide.nextBoss})
-        u.guide.settings:click()
+        u.briefing.tabs.notes:click()
+        u.briefing.collapse:click()
+        c:cmd("guide")
+        c:cmd("guide")
+        eq(u.mode,"map")
+        assert(u.briefingFrame:IsVisible() and u.canvas.surface:IsVisible())
+        eq(u.briefing.tab,"notes")
+        eq(u.briefing.index,13)
+        assert(not u.guideTab and not u.guideFrame and not u.guide and not c.EC.Guide)
+        u:navigate("guide",1)
+        eq(u.mode,"map")
+        eq(u.boss,13)
+        more(u).Settings:click()
         assert(launcher.fallback:IsVisible())
         launcher.fallback.close:click()
-        eq(u.mode,"guide")
-        u.guide.bossMap:click()
+        eq(u.briefing.tab,"notes")
         eq(u.mode,"map")
         eq(u.boss,13)
         eq(u.phaseShown,2)
         assert(u.phaseTabs[2].active)
+        eq(#w.messages,0)
+    end)
+
+    test("the old guide shortcut opens the selected map from a closed or custom board",function()
+        local w=World.new(1,"SOLO")
+        local c=w:add(1,{lastView="guide",guideBoss=9,briefingCollapsed=true})
+        local u=c:cmd("guide")
+        local function expanded()
+            eq(u.mode,"map")
+            eq(u.boss,9)
+            eq(u.briefing.index,9)
+            assert(u.canvas.surface:IsVisible() and u.briefingFrame:IsVisible())
+            assert(not u.guideTab and not u.guideFrame and not u.guide)
+        end
+        expanded()
+        u.briefing.collapse:click()
+        u.dismissMap:click()
+        assert(not u.frame:IsVisible())
+        c:cmd("guide")
+        expanded()
+        c:cmd("briefing")
+        assert(not u.briefingFrame:IsVisible())
+        c:cmd("generic")
+        eq(u.mode,"generic")
+        c:cmd("guide")
+        expanded()
         eq(#w.messages,0)
     end)
 
@@ -721,11 +771,14 @@ return function(World,test,eq)
         eq(g:body(),body)
         for _,win in ipairs({u,v}) do
             header(win)
-            more(win)["Raid guide"]:click()
-            eq(win.mode,"guide")
-            assert(win.guide.returnLive:IsVisible())
-            win.guide.returnLive:click()
+            more(win)
+            win.drop:click()
+            win.briefing.tabs.calls:click()
+            win.briefing.collapse:click()
+            win.showBriefing:click()
             eq(win.mode,"map")
+            eq(win.briefing.tab,"calls")
+            eq(win.briefing.index,u.boss)
             header(win)
             assert(win.action:IsVisible() and not win.back:IsVisible())
         end
@@ -762,10 +815,11 @@ return function(World,test,eq)
         for _,f in ipairs({u.bossPick,u.hero,u.dismissMap,u.showBriefing,u.action.symbol,u.previous,u.nextBoss,
             u.addPhase,u.phaseTabs[1],u.saveLayout,u.loadLayout,u.copyNext,
             u.action.edge,u.action.body,u.briefingFrame}) do assert(not f:IsVisible()) end
-        for _,f in ipairs({u.more,u.title,u.status,u.minus,u.percent,u.plus,u.close,u.bossTab,u.guideTab,
+        assert(not u.guideTab and not u.guideFrame and not u.guide)
+        for _,f in ipairs({u.more,u.title,u.status,u.minus,u.percent,u.plus,u.close,u.bossTab,
             u.room,u.slot,u.phaseLabel,u.bossControl,u.action}) do assert(f:IsVisible()) end
         layout(u.header,{u.title,u.status,u.minus,u.percent,u.plus,u.close,u.bossTab,
-            u.guideTab,u.prevSlot,u.slot,u.nextSlot,u.room,u.action,u.more})
+            u.prevSlot,u.slot,u.nextSlot,u.room,u.action,u.more})
         local original=l.app:storedBody()
         local function confirm()
             more(u)["Clear map"]:click()

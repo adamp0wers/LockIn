@@ -97,7 +97,8 @@ function Win:boardFeedback()
         return
     end
     local name=self.positions and self.positions.hover or self.hoveredEnemy
-    local text=name or self.notice
+    if self.pingArmed then name=nil end
+    local text=self.pingArmed and "Click the map to ping. Right-click to cancel." or name or self.notice
     if not text then p:Hide() return end
     if p.text:GetText()~=text then
         p.text:SetText(text)
@@ -134,10 +135,7 @@ function Win:openMore()
         images[#labels]=key
     end
     local legacy=self.mode=="generic"
-    if not legacy then
-        item("Raid guide","GuideBook",function() self:navigate("guide",self.boss,self.small) end)
-        self:positionMenu(item)
-    end
+    if not legacy then self:positionMenu(item) end
     if EC.Launcher then item("Settings","Settings",function() app:command("settings") end) end
     local divider=#labels
     if self.editing and (self.mode=="map" or legacy) then
@@ -258,12 +256,28 @@ function Win:buildChrome()
     icon(self,self.tools.Move,"Move","Move",21)
     icon(self,self.tools.Arrow,"Arrow","Arrow",23)
     icon(self,self.tools.Erase,"Erase","Erase",22)
+    self.pingButton=K.tool(self.palette,134,6,40,40,"",function()
+        if not self.app.net.out or self.app:sharingPaused() or self.activeInput then return end
+        local arm=not self.pingArmed
+        self:menuHide()
+        self:hideTip()
+        self.rosterPanel:Hide()
+        self:cancel()
+        if arm then
+            self.pingArmed=true
+            EC.Selection.watchEscape(self)
+        end
+        self:refresh()
+    end)
+    icon(self,self.pingButton,"Ping map","RangePulse",26,40)
+    K.art(self.pingButton,14,14,12,12,"UI/UnitDot","OVERLAY"):SetVertexColor(1,.85,.49)
+    self.pingButton.tipDetail="Choose a spot or Alt-click the map. The ping lasts 3 seconds."
     icon(self,self.undo,"Undo","UndoSmall",22)
     icon(self,self.redo,"Redo","RedoSmall",22)
     self.copyMap=K.tool(self.palette,780,6,40,40,"",function() EC.MapCopy.start(self) end)
     icon(self,self.copyMap,"Copy map","CopyMap",25,40)
     self.copyMap.tipDetail=EC.MapCopy.preview and "Copy an image to paste in Discord."
-        or "For Discord. Run Map Clipboard on Windows first."
+        or "Open a clean map to snip with Win+Shift+S."
     self.saveLayout=K.tool(self.palette,825,6,40,40,"",function() self.app:saveBaseline() end)
     self.loadLayout=K.tool(self.palette,867,6,40,40,"",function() self.app:loadBaseline() end)
     self.copyNext=K.tool(self.palette,909,6,40,40,"",function() self:copyPhase() end)

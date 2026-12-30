@@ -2,8 +2,8 @@
 ## Title: Lock In!
 ## Notes: Share Hyjal Summit maps, assignments and ready checks before a pull. Open with /lockin.
 ## X-Curse-Project-ID: 1917139
-## Version: 0.5.3
-## IconTexture: Interface\AddOns\LockIn\Media\UI\Choice31.tga
+## Version: 1.0.0
+## IconTexture: Interface\AddOns\LockIn\Media\UI\Minimap.tga
 ## AddonCompartmentFunc: LockIn_Compartment
 ## AddonCompartmentFuncOnEnter: LockIn_CompartmentEnter
 ## AddonCompartmentFuncOnLeave: LockIn_CompartmentLeave
@@ -43,7 +43,8 @@ Gestures.lua
 Selection.lua
 MapCopy.lua
 Picker.lua
-Guide.lua
+LootData.lua
+Loot.lua
 Briefing.lua
 Ready.lua
 Main.lua

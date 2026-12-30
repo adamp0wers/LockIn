@@ -1,6 +1,6 @@
 "use strict";
-// Supply an in-memory Screenshot() to the Lua client. Render exactly the
-// card built by MapCopy.lua, including its UI scale and registration marks.
+// Render the game-only snipping view, including the unscaled desktop and
+// the independently scaled image and instructions from MapCopy.lua.
 // No desktop screenshot or clipboard API is used.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -14,14 +14,18 @@ function fixture(input) {
     const lua="c.EC.MapCopy.preview=function() js.global:ecCopyBoard(client) end";
     const end="window.ecPreviewReady=initialize().catch(report);";
     assert(input.includes(lua)&&input.includes(end)&&input.includes("w:add(1,nil,{1760,1300})"));
-    return input.replace(lua,"c.env.Screenshot=function() js.global:ecNativeShot(client,c.app.window.captureView.frame.order) end")
+    assert(input.includes("flush(viewer)"));
+    return input.replace(lua,"c.EC.MapCopy.preview=nil")
+        .replace("flush(viewer)","flush(viewer) if leader.app.window.capturing then local v=leader.app.window.captureView js.global:ecNativeShot(leader.id,v.frame.order,v.card.order) end")
         .replace("w:add(1,nil,{1760,1300})","w:add(1,nil,{1920,1080})")
         .replace(end,String.raw`
-        window.ecNativeShot=(id,frame)=>{
+        window.ecNativeShot=(id,frame,card)=>{
+            if(window.nativeShot)return;
             const view=panels[id],prev=view.frame;
             view.frame=frame;
             view.epoch++;
             const root=bounds(view.nodes.get(frame),view);
+            const rect=bounds(view.nodes.get(card),view);
             const drawing=[...view.nodes.values()].filter(n=>{
                 bounds(n,view);
                 return n.layer&&n.visible&&n.inWindow;
@@ -29,8 +33,10 @@ function fixture(input) {
             const canvas=document.createElement("canvas");
             canvas.width=root.width;canvas.height=root.height;
             paintLayers({...view,drawing,localOnly:true},canvas.getContext("2d"),root,root.width,root.height);
-            window.nativeShot={image:canvas.toDataURL(),items:drawing.map(n=>n.text||n.key).filter(Boolean)};
-            view.frame=prev;view.dirty=true;
+            const items=drawing.filter(n=>n.y<rect.y+rect.height).map(n=>n.text||n.key).filter(Boolean);
+            const help=drawing.filter(n=>n.y>rect.y+rect.height+2).map(n=>n.text).filter(Boolean);
+            window.nativeShot={image:canvas.toDataURL(),items,help};
+            view.frame=prev;view.epoch++;view.dirty=true;
         };
         `+end);
 }
@@ -75,15 +81,18 @@ async function run(){
         await page.waitForFunction(()=>window.nativeShot||document.querySelector("#warning").textContent,null,{timeout:7000});
         assert.deepEqual(errors,[]);
         assert.equal(await page.locator("#warning").textContent(),"");
-        const {items,image}=await page.evaluate(()=>window.nativeShot);
+        const {items,image,help}=await page.evaluate(()=>window.nativeShot);
+        for(const name of ["Win+Shift+S","Done","Esc","Drag around the gold frame."])
+            assert(help.includes(name),"Missing snipping help "+name);
+        assert(help.some(line=>line.includes("Ctrl+V")));
         for(const name of ["Bandalar","Phase 1","T1","H1","D1","marks/3","ui/head","ui/rangezone"])
             assert(items.includes(name),"Missing "+name+" in "+items.join(", "));
-        assert(!items.some(key=>/emote|briefing|viewing|ready|my spot|copy|guide|selection/i.test(key)));
+        assert(!items.some(key=>/emote|briefing|viewing|ready|my spot|copy|guide|selection|shift|ctrl|done|esc/i.test(key)));
         const png=Buffer.from(image.split(",")[1],"base64");
         const meta=await sharp(png).metadata();
         assert.deepEqual([meta.width,meta.height],[1920,1080]);
         if(out)fs.writeFileSync(out,png);
-        console.log("PASS  native 1920 x 1080 map card, role labels, attached Diamond, arrow and two spell zones");
+        console.log("PASS  native 1920 x 1080 snipping view, clean map and separate Win+Shift+S instructions");
     }finally{
         await browser?.close();
         fs.unlinkSync(sample);

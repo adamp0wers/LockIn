@@ -38,7 +38,7 @@ return function(World,test,eq)
         eq(fresh.mode,"gallery")
     end)
 
-    test("official encounter titles and guide names find the same map",function()
+    test("official encounter titles and boss names find the same map",function()
         local c,u,d=start()
         for _,item in ipairs(c.EC.Catalog.raids[1].items) do
             d.search:SetText(item.encounterName)
@@ -59,6 +59,27 @@ return function(World,test,eq)
         d.search:SetText("restoration of alaro")
         d.search:invoke("OnEnterPressed")
         eq(u.boss,9)
+    end)
+
+    test("picker choices keep private notes attached to the selected map in every layout",function()
+        local notes={[1]="Treants behind",[9]="Guard Ala'ro",[13]="Leave a lane"}
+        local c,u,d=start({notes=notes})
+        d.close:click()
+        u.briefing.tabs.notes:click()
+        for i,style in ipairs({"gallery","list","spotlight"}) do
+            local boss=({9,13,1})[i]
+            u.bossPick:click()
+            d.tabs[style]:click()
+            d.search:SetText("#"..boss)
+            d.search:invoke("OnEnterPressed")
+            eq(u.mode,"map")
+            eq(u.boss,boss)
+            eq(u.briefing.index,boss)
+            eq(u.briefing.tab,"notes")
+            eq(u.briefing.note,notes[boss])
+            assert(u.canvas.surface:IsVisible() and u.briefing.notes:IsVisible())
+        end
+        eq(#c.w.messages,0)
     end)
 
     test("pages, raid filters and selected results work with a second native catalog",function()

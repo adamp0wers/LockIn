@@ -8,6 +8,8 @@ const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
 
 async function verify(browser) {
+    const manifest = await fs.readFile(path.join(__dirname, "../LockIn/LockIn.toc"), "utf8");
+    const version = manifest.match(/^## Version: (\d+\.\d+\.\d+)\r?$/m)[1];
     const page = await browser.newPage({ viewport: { width: 1580, height: 940 } });
     const errors = [];
     page.setDefaultTimeout(7000);
@@ -113,7 +115,7 @@ async function verify(browser) {
 
     await expect(/^live,1,-,0,1,equal,open$/);
     assert.equal((await info()).name, "Bandalar");
-    assert.equal((await info()).minimapChoice,31);
+    assert.equal((await info()).reminder,null);
     const checkRim=async (canvas,windowWidth)=>{
         // Read the packaged Lua textures, including flipped bottom/right edges.
         await page.waitForFunction(([selector,width])=>{
@@ -159,7 +161,7 @@ async function verify(browser) {
     const ready = await widget("2 of 2 ready", 2);
     await page.mouse.move(ready.x + ready.width/2, ready.y + ready.height/2);
     await page.waitForFunction(() => window.ecPreviewText(2).includes("WoW check"));
-    assert.ok((await visibleText(2)).includes("0.5.3"));
+    assert.ok((await visibleText(2)).includes(version));
     await hit("2 of 2 ready",2);
     await page.mouse.move(2,2);
     await widget("Dismiss roster",2);
@@ -168,7 +170,7 @@ async function verify(browser) {
         assert.ok(roster.includes(value),"Missing viewer roster text "+value);
     }
     assert.equal(roster.filter(t=>t==="Ready").length,2);
-    assert.equal(roster.filter(t=>t==="0.5.3").length,2);
+    assert.equal(roster.filter(t=>t===version).length,2);
     await hit("Dismiss roster",2);
     await widget("Board",2);
     assert.ok(!(await visibleText(2)).includes("WoW check"));
@@ -264,17 +266,17 @@ async function verify(browser) {
     await hit("Abilities");
     await hit("More");
     assert.ok(!(await widgets()).some(w=>["Copy to next","Custom boards","Zoom in","Zoom out","Next boss"].includes(w.name)));
-    await hit("Raid guide");
-    assert.equal((await info()).mode, "guide");
-    await checkRim(leader,1226);
-    const downloadButton = page.locator("#downloadMap");
-    assert.ok(await downloadButton.isHidden() || await downloadButton.isDisabled());
-    await hit("Assignments & notes");
+    assert.ok(!(await widgets()).some(w=>w.name==="Raid guide"));
+    await page.keyboard.press("Escape");
+    await hit("Notes");
+    await checkRim(leader,1508);
+    await hit("Edit notes");
     await note.fill("Left group\nRight group");
     await hit("Save");
-    await hit("Assignments & notes");
+    await hit("Edit notes");
     assert.equal(await note.inputValue(), "Left group\nRight group");
     await note.press("Escape");
+    await hit("Quick calls");
     await hit("Copy /rw");
     const warning = await page.evaluate(() => {
         const el = document.activeElement;
@@ -289,7 +291,7 @@ async function verify(browser) {
     await note.fill("Discard this edit");
     await note.press("Escape");
     assert.ok(!(await widgets()).some(w=>w.name==="Raid map"));
-    await hit("Boss map");
+    await hit("Abilities");
     assert.equal((await info()).mode, "map");
     await hit("Quick calls");
     assert.ok((await visibleText()).includes("Tanks face out"));
@@ -373,17 +375,17 @@ async function verify(browser) {
     await hit("Opening");
     await expect(/^live,22,-,0,1,equal,open$/);
     assert.equal(await viewer.isVisible(), false);
-    await page.locator("#viewer .open").click();
+    assert.equal((await info(2)).reminder,"closed");
+    await page.locator('button[data-view="viewer"]').click();
+    await page.locator("#minimap.invited").click();
     await viewer.waitFor({state:"visible"});
+    assert.equal((await info(2)).reminder,null);
+    assert.equal(await page.locator("#minimap.invited").count(),0);
     await full.click();
     const mini = page.locator("#minimap");
     await mini.click({button:"right"});
     await checkRim(leader,552);
-    assert.equal((await info()).minimapChoice,31);
-    for (let i=1;i<=36;i++) {
-        await hit("Minimap icon "+String(i).padStart(2,"0"));
-        assert.equal((await info()).minimapChoice,i);
-    }
+    assert.ok(!(await widgets()).some(w=>w.name.startsWith("Minimap icon ")));
     await hit("Show minimap button");
     await mini.waitFor({state:"hidden"});
     assert.equal((await info()).live, true);
@@ -391,7 +393,7 @@ async function verify(browser) {
     await page.locator("#settings").click();
     await hit("Reset minimap button");
     await mini.waitFor({state:"visible"});
-    assert.equal((await info()).minimapChoice,31);
+    assert.equal((await info()).minimap,true);
     await hit("+");
     assert.equal((await info()).scale, 1.1);
     // Settings keeps a dedicated pair of zoom buttons.

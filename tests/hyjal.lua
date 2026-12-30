@@ -1,4 +1,4 @@
--- Integration checks for the supplied Hyjal Summit guide and its live board.
+-- Integration checks for the Hyjal Summit briefing and its live board.
 -- This oracle uses the handoff's original 640 x 360 space rather than deriving
 -- expectations from the addon's generated table. Each row records the boss,
 -- ability count, terrain crop, opening lineup, and optional smaller lineup.
@@ -83,8 +83,10 @@ return function(test,World,eq,matches)
             win:navigate("map",i)
             check()
         end
-        win:navigate("guide")
-        assert(not visibleMedia(c)["UI/Compass"])
+        win.briefing.collapse:click()
+        check()
+        win.showBriefing:click()
+        check()
         win:navigate("generic")
         for i=1,3 do
             win:zoom(-.1)
@@ -118,30 +120,33 @@ return function(test,World,eq,matches)
         eq(visibleMedia(g)["UI/Compass"],g.app.window.canvas.compass)
     end)
 
-    test("Hyjal guide links all 100 rows and uses in-game spell textures for 13 bosses",function()
+    test("Hyjal briefing links all 100 rows and uses in-game spell textures for 13 bosses",function()
         local w=World.new(1,"SOLO")
         local c=w:add(1)
         local u=c:cmd("guide")
-        eq(u.mode,"guide")
+        eq(u.mode,"map")
         eq(u.boss,1)
-        local guide,H=u.guide,c.EC.Hyjal
+        local side,H=u.briefing,c.EC.Hyjal
+        assert(u.canvas.surface:IsVisible() and u.briefingFrame:IsVisible())
         eq(#H.encounters,#source)
         local total=0
         for i,ref in ipairs(source) do
-            if i~=1 then guide.navigation[i]:click() end
+            if i~=1 then u.nextBoss:click() end
             local b=H.encounters[i]
             eq(u.boss,i)
             eq(b.n,ref[1])
-            assert(guide.title.text:find(b.n,1,true),b.n)
-            local prep=(guide.prep[1].text.." "..guide.prep[2].text):gsub("%s+$","")
-            eq(prep,b.prep,b.n.." before pull")
+            eq(u.bossPick.caption:GetText(),b.n)
+            eq(side.index,i)
+            eq(side.tab,"moves")
+            eq(table.concat(side.prep," "),b.prep,b.n.." before pull")
             local seen={}
-            assert(guide.pageCount>=1 and guide.pageCount<=20)
-            for page=1,guide.pageCount do
-                eq(guide.page,page,b.n)
-                for slot=1,guide.iconCount do
-                    local icon=guide.icons[slot]
+            assert(side.pageCount>=1 and side.pageCount<=3)
+            for page=1,side.pageCount do
+                eq(side.page,page,b.n)
+                for slot=1,side.iconCount do
+                    local icon=side.icons[slot]
                     local spell=icon.entry
+                    assert(icon:IsVisible(),spell.label)
                     if spell.target:match("^spell=") then
                         assert(icon.image:IsVisible(),spell.label)
                         eq(icon.image.texture,"Interface\\Icons\\"..spell.icon,spell.label)
@@ -154,7 +159,7 @@ return function(test,World,eq,matches)
                     u.dialogCancel:click()
                     seen[spell.target]=true
                 end
-                if page<guide.pageCount then guide.pageNext:click() end
+                if page<side.pageCount then side.pageNext:click() end
             end
             local count=0
             for _,move in ipairs(b.moves) do
@@ -168,10 +173,7 @@ return function(test,World,eq,matches)
             total=total+count
         end
         eq(total,100)
-        guide.refs:click()
-        assert(guide.sourcePanel:IsVisible() and not guide.bossMap:IsVisible())
-        guide.refs:click()
-        assert(guide.bossMap:IsVisible())
+        assert(not u.activeInput and u.canvas.surface:IsVisible())
         eq(#w.messages,0)
     end)
 
@@ -185,9 +187,7 @@ return function(test,World,eq,matches)
             local left,top,width=unpack(ref[3])
             for which=4,#ref do
                 local small=which==5
-                u:navigate("guide",boss,small)
-                eq(u.guide.tankSetup,nil)
-                u.guide.bossMap:click()
+                u:navigate("map",boss,small)
                 eq(u.mode,"map")
                 eq(c.app.plan.boss,boss,ref[1])
                 eq(not not c.app.plan.small,small,ref[1].." tank setup")
@@ -261,24 +261,21 @@ return function(test,World,eq,matches)
         eq(#w.messages,0)
     end)
 
-    test("raid guide navigation and boss list both lead directly to all 13 arenas",function()
+    test("map arrows and the boss list reach all 13 arenas and wrap at both ends",function()
         local w=World.new(1,"SOLO")
         local c=w:add(1)
-        local u=c:cmd("guide")
-        local guide=u.guide
+        local u=c:cmd("map")
         for boss,ref in ipairs(source) do
-            assert(guide.navigation[boss]:IsVisible())
-            guide.navigation[boss]:click()
-            eq(guide.index,boss)
-            assert(guide.navigation[boss].active)
-            eq(guide.previous:IsEnabled(),boss>1)
-            eq(guide.nextBoss:IsEnabled(),boss<#source)
-            assert(guide.bossMap:IsVisible())
-            guide.bossMap:click()
             eq(u.mode,"map")
             eq(c.app.plan.boss,boss)
             eq(u.bossPick.caption:GetText(),ref[1])
             assert(visibleMedia(c)[string.format("Arenas/%02d",boss)])
+            assert(u.previous:IsVisible() and u.previous:IsEnabled())
+            assert(u.nextBoss:IsVisible() and u.nextBoss:IsEnabled())
+            u.previous:click()
+            eq(u.briefing.index,(boss-2)%#source+1)
+            u.nextBoss:click()
+            eq(u.briefing.index,boss)
             u.bossPick:click()
             local nextBoss=boss%#source+1
             local row=u.drop.rows[nextBoss]
@@ -286,10 +283,8 @@ return function(test,World,eq,matches)
             row:click()
             eq(c.app.plan.boss,nextBoss)
             assert(visibleMedia(c)[string.format("Arenas/%02d",nextBoss)])
-            more(u,"Raid guide")
-            eq(u.mode,"guide")
-            eq(guide.index,nextBoss)
-            assert(not u.canvas.surface:IsVisible())
+            eq(u.briefing.index,nextBoss)
+            assert(u.canvas.surface:IsVisible() and u.briefingFrame:IsVisible())
         end
         eq(#w.messages,0)
     end)
@@ -297,8 +292,9 @@ return function(test,World,eq,matches)
     test("long notes scroll inside the dialog, reopen at the top and stay private",function()
         local w=World.new(1,"SOLO")
         local l=w:add(1)
-        local win=l:cmd("guide")
-        win.guide.notes:click()
+        local win=l:cmd("map")
+        win.briefing.tabs.notes:click()
+        win.briefing.editNote:click()
         local box,scroll=win.multiInput,win.noteScroll
         local text=string.rep("Team 1\nTeam 2\n",16)
         box:SetText(text)
@@ -312,57 +308,66 @@ return function(test,World,eq,matches)
         scroll:invoke("OnMouseWheel",-1)
         eq(scroll:GetVerticalScroll(),48)
         win.dialogSave:click()
-        win.guide.notes:click()
+        win.briefing.notes:click()
         eq(scroll:GetVerticalScroll(),0)
         eq(box:GetText(),text)
         win.dialogCancel:click()
         eq(#w.messages,0)
     end)
 
-    test("both clients can return from a private briefing to the current live map",function()
+    test("the leader can read the briefing while a raider previews a boss and returns to the live or last map",function()
         local w=World.new(2,"RAID")
         local l,g=w:add(1),w:add(2)
         local win=l:cmd("live")
         w:advance(.8)
         local sid=l.app.net.out.sid
         local member=g.app.window
-        for _,u in ipairs({win,member}) do
-            u:navigate("guide",6)
-            eq(u.guide.returnLive.caption:GetText(),"Return to live")
-            u.guide.returnLive:click()
-            eq(u.mode,"map")
-            eq(u.boss,1)
-        end
+        win.briefing.tabs.roles:click()
+        member:navigate("map",6)
+        assert(member.inspect and member.back:IsVisible())
+        eq(member.briefing.index,6)
+        eq(member.back.tipTitle,"Return to live")
+        eq(win.briefing.index,1)
+        eq(win.briefing.tab,"roles")
+        assert(not win.back:IsVisible())
+        member.back:click()
+        eq(member.mode,"map")
+        eq(member.boss,1)
+        assert(member.follow and not member.inspect)
         eq(l.app.net.out.sid,sid)
         matches(l,g)
         l:cmd("stop")
         w:advance(.6)
-        member:navigate("guide",6)
-        eq(member.guide.returnLive.caption:GetText(),"Last plan")
-        win:navigate("guide",6)
-        assert(not win.guide.returnLive:IsVisible())
-        eq(win.mode,"guide")
+        member:navigate("map",6)
+        assert(member.inspect and member.back:IsVisible())
+        eq(member.back.tipTitle,"Last plan")
+        member.back:click()
+        eq(member.canvas.page,g.app.net.remote.plan.pages[1])
+        eq(member.briefing.index,1)
+        assert(not win.back:IsVisible() and not member.back:IsVisible())
     end)
 
     test("briefing notes, quick calls and alternate raid warnings stay local",function()
         local w=World.new(2,"RAID")
         local c,g=w:add(1),w:add(2)
-        local u=c:cmd("guide")
-        local guide=u.guide
+        local u=c:cmd("map")
+        local side=u.briefing
         local notes="Healer rotations\nGroup 2 first"
-        guide.navigation[11]:click()
-        guide.notes:click()
+        u:navigate("map",11)
+        side.tabs.notes:click()
+        side.editNote:click()
         u.multiInput:SetText(notes)
         u.dialogSave:click()
         eq(c.app.db.notes[11],notes)
-        guide.quickCalls:click()
-        eq(guide.abilitiesTitle.text,"Quick calls")
-        guide.quickCalls:click()
-        eq(guide.abilitiesTitle.text,"Abilities to watch")
+        eq(side.note,notes)
+        side.tabs.moves:click()
+        assert(side.tabs.moves.active and not side.copyWarning:IsVisible())
+        side.tabs.calls:click()
+        assert(side.tabs.calls.active and side.copyWarning:IsVisible())
         local boss=c.EC.Hyjal.encounters[11]
         for variant=1,2 do
-            if variant==2 then u:navigate("guide",11,true) end
-            guide.copyWarning:click()
+            if variant==2 then u:navigate("map",11,true) end
+            side.copyWarning:click()
             local message=variant==1 and boss.rw or boss.small.rw
             eq(u.multiInput:GetText(),"/rw "..message)
             assert(u.multiInput:HasFocus() and u.dialogSave:IsVisible())
@@ -370,7 +375,6 @@ return function(test,World,eq,matches)
         end
         w:advance(1)
         eq(#w.messages,0)
-        guide.bossMap:click()
         c:cmd("live")
         w:advance(1)
         matches(c,g)
@@ -557,9 +561,8 @@ return function(test,World,eq,matches)
         local personal=g.app:storedBody()
         for _,boss in ipairs({5,11}) do
             l.app:book().variants[boss]=true
-            more(u,"Raid guide")
-            u.guide.navigation[boss]:click()
-            u.guide.bossMap:click()
+            u.bossPick:click()
+            u.drop.rows[boss]:click()
             w:advance(.65)
             matches(l,g)
             assert(r.plan.small and viewer.small)
@@ -828,7 +831,7 @@ return function(test,World,eq,matches)
         eq(w.errors,0)
     end)
 
-    test("20-player Hyjal raid keeps one live session through guide browsing, arena changes and a pull",function()
+    test("20-player Hyjal raid keeps one live session through private previews, arena changes and a pull",function()
         local w=World.new(20,"RAID")
         w.latency=.075
         for i=1,20 do w:add(i) end
@@ -837,16 +840,22 @@ return function(test,World,eq,matches)
         w:advance(4,.05)
         local sid=l.app.net.out.sid
         local initial=g:body()
-        more(u,"Raid guide")
-        u.guide.navigation[12]:click()
+        local viewer=g.app.window
+        viewer.bossPick:click()
+        viewer.drop.rows[12]:click()
+        assert(viewer.inspect and viewer.briefing.index==12)
+        u.briefing.tabs.roles:click()
         w:advance(.4)
         eq(g:body(),initial)
-        u.guide.nextBoss:click()
+        viewer.nextBoss:click()
         w:advance(.4)
         eq(g:body(),initial)
-        eq(u.guide.index,13)
-        eq(l.app.plan.boss,1,"browsing the guide changed the presentation")
-        u.guide.bossMap:click()
+        eq(viewer.briefing.index,13)
+        eq(l.app.plan.boss,1,"a private preview changed the presentation")
+        viewer.back:click()
+        eq(viewer.briefing.index,1)
+        u.bossPick:click()
+        u.drop.rows[13]:click()
         w:advance(.65)
         for i=2,20 do
             local v=w.clients[i]

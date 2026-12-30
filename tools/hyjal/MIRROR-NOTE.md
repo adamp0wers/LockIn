@@ -8,7 +8,7 @@ The importer reads a private `tools/hyjal/source/` mirror. The following files a
 
 ### encounters
 
-`source/encounters.json` contains the original encounter notes used for the [raid guide](../../LockIn/Hyjal.lua).
+`source/encounters.json` contains the original encounter notes used in the [map briefing](../../LockIn/Hyjal.lua).
 
 ### roomPlans
 

@@ -6,8 +6,9 @@ local function changed(w)
     local c=w.owner
     c.dirty=c.dirty or {}
     c.dirty[w.order]=w
-    -- A button's caption can change without the frame itself changing.
-    if w.parent and (w.parent.caption==w or w.parent.mouse and w.parent.scripts.OnEnter) then
+    -- Paging and filtering can rebind a visible row without changing its frame.
+    if w.parent and (w.parent.caption==w or w.parent.nameText==w
+            or w.parent.mouse and w.parent.scripts.OnEnter) then
         c.dirty[w.parent.order]=w.parent
     end
 end
@@ -114,7 +115,7 @@ local function flush(c)
         js.global:ecState(c.id,win.mode or "map",name,subtitle,roles.t,roles.h,roles.d,
             i,phase,small,c.app.net.out~=nil,c.app.net.locked,covered,options,
             button:IsVisible() and button.icon.order,c.app.db.scale,win.positions and win.positions.count or 0,
-            c.EC.Launcher.iconChoice(c.app.db),c.env.UnitIsGroupAssistant("player"),win.editing,
+            button.reminder,c.env.UnitIsGroupAssistant("player"),win.editing,
             c.id==c.w.leader,c.w.roster[c.id].full)
     end
     c.dirty=nil
@@ -199,6 +200,8 @@ for _,c in ipairs(w.clients) do
     map:SetSize(140,140)
     map:SetPoint("TOPRIGHT",c.env.UIParent,"TOPRIGHT",-20,-20)
     c.EC.Launcher.install(c.app)
+    -- The browser toolbar animates its own ring without repainting the board.
+    c.app.launcher.button.pulse:SetScript("OnUpdate",nil)
 end
 leader:cmd("map").action:click()
 w:advance(1.2)
@@ -223,7 +226,7 @@ local function hover(c,btn)
     if btn and btn:IsVisible() then btn:invoke("OnEnter") end
 end
 
-return function(_,event,id,x,y,key,widgetID)
+return function(_,event,id,x,y,key,widgetID,alt)
     local c=w.clients[id]
     local win=c.app.window
     local btn=c.widgets[widgetID]
@@ -248,8 +251,6 @@ return function(_,event,id,x,y,key,widgetID)
         w:notify("GROUP_ROSTER_UPDATE")
         changed(leader.app.window.frame)
         changed(viewer.app.window.frame)
-    elseif event=="icon" then
-        c.EC.Launcher.setIcon(c.app,x)
     elseif event=="visit" then
         raidVisit(key)
     elseif event=="picker" and win and win.mode=="map" then
@@ -287,7 +288,9 @@ return function(_,event,id,x,y,key,widgetID)
             end
         end
     elseif event=="down" then
+        c.alt=alt==true
         c:down(x,y,key,btn)
+        c.alt=false
     elseif event=="move" then
         if win and win.canvas and win.canvas.surface:IsVisible() then
             c:cursor(x,y)
@@ -338,7 +341,7 @@ return function(_,event,id,x,y,key,widgetID)
             if key=="blur" then btn:ClearFocus() end
         end
     elseif event=="printBoard" then
-        -- Use the same committed drawing path as the in-game screenshot.
+        -- Use the same committed drawing path as the in-game snipping view.
         -- The print canvas is a sibling of the window and never interactive.
         local _,page=c.app:display()
         if win.inspect and not win.editing then page=win.inspect.pages[win.inspect.active] end
@@ -369,9 +372,13 @@ return function(_,event,id,x,y,key,widgetID)
         local r=viewer.app.net.remote
         local v=r and r.preview
         local body=leader.app:storedBody()
-        return table.concat({leader.app.net.out and "live" or "private",
+        -- A restarted session can have the identical map while its opening
+        -- message is still in flight. The previous roster is not current.
+        local out=leader.app.net.out
+        local same=body==viewer:body() and (not out or r and r.sid==out.sid and not r.ended and not r.stale)
+        return table.concat({out and "live" or "private",
             r and r.rev or 0,v and v.op or "-",v and (v.tx or v.x or v.dx) or 0,
-            r and r.plan and r.plan.active or 0,body==viewer:body() and "equal" or "different",
+            r and r.plan and r.plan.active or 0,same and "equal" or "different",
             w.encounter and "locked" or "open"},",")
     end
     flush(leader)

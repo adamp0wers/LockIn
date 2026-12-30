@@ -11,8 +11,8 @@ local C={
     text=K.color("d9dee1"), muted=K.color("a1acb6"), rim=K.color("5c4c36"),
 }
 local tabs={
-    {"moves","Abilities",12,78}, {"roles","Roles",120,56},
-    {"calls","Quick calls",213,97}, {"notes","Notes",340,59},
+    {"moves","Abilities",9,78}, {"roles","Roles",94,56}, {"calls","Quick calls",158,97},
+    {"notes","Notes",261,64}, {"loot","Loot",335,64},
 }
 local roles={
     {"Tanks","GuideTank","95c7ef"}, {"Healers","GuideHealer","99d9aa"}, {"DPS","GuideDPS","ffae92"},
@@ -129,10 +129,10 @@ local function content(self)
         end
     elseif self.tab=="calls" then
         for _,call in ipairs(active.calls) do
-            rows[#rows+1]={title=call[1],lines=wrap(self,call[2],R-L)}
+            rows[#rows+1]={title=call[1],lines=wrap(self,call[2],R-L),draft=call[2]}
         end
         local message=self.warning~="" and self.warning or "No warning set."
-        rows[#rows+1]={title="Raid warning",lines=wrap(self,message,R-L),warning=true}
+        rows[#rows+1]={title="Raid warning",lines=wrap(self,message,R-L),warning=true,draft=self.warning}
     end
     return rows
 end
@@ -208,6 +208,28 @@ local function paginate(self,capacity)
     end
 end
 
+local function draftButton(self,row,y)
+    local pool=self.pool.drafts
+    pool.used=pool.used+1
+    local b=pool[pool.used]
+    if not b then
+        b=K.link(self.body,R-85,y,85,26,"Draft /rw",function(btn)
+            local pressed=btn.pressed
+            btn.pressed=nil
+            if not btn:IsVisible() or self.tab~="calls" or (pressed and pressed~=btn.row) then return end
+            self.win:draftWarning(btn.row.draft)
+        end,14,C.link,"RIGHT")
+        b:SetScript("OnMouseDown",function(btn) btn.pressed=btn.row end)
+        b:EnableMouseWheel(true)
+        b:SetScript("OnMouseWheel",self.wheel)
+        pool[pool.used]=b
+    end
+    b.row,b.ecName=row,"Draft /rw · "..row.title
+    K.place(b,self.body,R-85,y-3)
+    K.enabled(b,row.draft~="")
+    b:Show()
+end
+
 local function drawRow(self,row)
     local x,y=L,self.start+row.y
     if row.rule then rule(self,self.start+row.rule) end
@@ -222,7 +244,9 @@ local function drawRow(self,row)
         x,y=L+20,y+27
     else
         if row.spell and spell(self,y+2,row) then x=L+42 end
-        label(self,x,y,row.warning and R-L-205 or R-x,20,row.title,C.gold,15,true)
+        local reserve=row.warning and 230 or row.draft and 92 or 0
+        label(self,x,y,R-x-reserve,20,row.title,C.gold,15,true)
+        if row.draft then draftButton(self,row,y) end
         y=y+23
     end
     for i,text in ipairs(row.lines) do
@@ -255,6 +279,13 @@ local function drawNote(self)
     end
 end
 
+function Briefing:setPageCount(n)
+    self.pageCount=n
+    self.pagePrev:SetShown(n>1)
+    self.pageNext:SetShown(n>1)
+    self.pageLabel:SetShown(n>1)
+end
+
 function Briefing:showPage(n)
     EC.AbilityHover.reset(self)
     if not self.boss then return end
@@ -276,7 +307,9 @@ function Briefing:showPage(n)
         rule(self,self.start-17)
     end
     local warningY
-    if self.tab=="notes" then
+    if self.tab=="loot" then
+        self.loot:draw(self.page)
+    elseif self.tab=="notes" then
         drawNote(self)
     else
         for _,row in ipairs(self.pages[self.page]) do
@@ -287,8 +320,8 @@ function Briefing:showPage(n)
     self.editWarning:SetShown(warningY~=nil)
     self.copyWarning:SetShown(warningY~=nil)
     if warningY then
-        K.place(self.editWarning,self.body,R-200,warningY)
-        K.place(self.copyWarning,self.body,R-96,warningY)
+        K.place(self.editWarning,self.body,R-222,warningY)
+        K.place(self.copyWarning,self.body,R-156,warningY)
     end
     self.iconCount=self.icons.used
     for _,pool in pairs(self.pool) do
@@ -337,7 +370,7 @@ function Briefing:refresh(index,small,tab)
         K.enabled(b,boss~=nil)
     end
     self.active=boss and (small and boss.small or boss)
-    if self.active then
+    if self.active and tab~="loot" then
         self.prep=wrap(self,self.active.prep,R-L)
         self.start=107
         if tab=="moves" then
@@ -351,15 +384,18 @@ function Briefing:refresh(index,small,tab)
         self.pages={{}}
         self.page,self.iconCount,self.prep=1,0,{}
     end
-    self.pageCount=#self.pages
-    self.pagePrev:SetShown(self.pageCount>1)
-    self.pageNext:SetShown(self.pageCount>1)
-    self.pageLabel:SetShown(self.pageCount>1)
     self.notes:SetShown(tab=="notes")
     self.noteRim:SetShown(tab=="notes")
     self.noteFill:SetShown(tab=="notes")
     self.editNote:SetShown(tab=="notes")
-    self:showPage(self.positions[tab] or 1)
+    if tab=="loot" and boss then
+        self.loot=self.loot or EC.Loot.new(self)
+        self.loot:show()
+    else
+        if self.loot then self.loot:hide() end
+        self:setPageCount(#self.pages)
+        self:showPage(self.positions[tab] or 1)
+    end
 end
 
 local function iconButton(parent,x,width,name,fn)
@@ -414,14 +450,16 @@ local function actions(self)
     end
     K.font(self.beforePull,24,0,190,21,"Before pull",14,C.title,"LEFT","bold")
     self.adviceTitle=K.font(body,L,107,R-L,21,"Positioning",14,C.gold,"LEFT","bold")
-    self.editWarning=K.link(body,R-200,102,96,31,"Edit /rw",function()
+    self.editWarning=K.link(body,R-222,102,55,31,"Edit",function()
         win:editWarning(self.index,self.small)
     end,14,C.link,"RIGHT")
-    K.art(self.editWarning,7,7,17,17,"UI/Pencil")
-    self.copyWarning=K.link(body,R-96,102,96,31,"Copy /rw",function()
+    self.editWarning.ecName="Edit /rw"
+    K.art(self.editWarning,4,7,17,17,"UI/Pencil")
+    self.copyWarning=K.link(body,R-156,102,60,31,"Copy",function()
         win:copyWarning(self.index,self.small)
     end,14,C.link,"RIGHT")
-    K.art(self.copyWarning,7,7,17,17,"UI/Copy")
+    self.copyWarning.ecName="Copy /rw"
+    K.art(self.copyWarning,4,7,17,17,"UI/Copy")
     local function edit()
         local id=self.index
         win:dialog("Private notes · "..self.boss.n,self.note,512,function(text)
@@ -447,7 +485,7 @@ end
 
 function Briefing.new(win,parent)
     local self=setmetatable({win=win,root=parent,tabs={},tab="moves",page=1,
-        positions={},roleArt={},pool={body={},[14]={},[15]={},[16]={},rules={},icons={}}},Briefing)
+        positions={},roleArt={},pool={body={},[14]={},[15]={},[16]={},rules={},icons={},drafts={}}},Briefing)
     self.icons=self.pool.icons
     header(self)
     self.body=UI.child(parent,0,0,W,parent:GetHeight())

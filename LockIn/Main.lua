@@ -1,6 +1,6 @@
 local addonName, EC = ...
 local B,W,R,C = EC.Board,EC.Wire,EC.Roster,EC.UI.c
-local App={past={},future={},blank=B.empty(),version="0.5.3"}
+local App={past={},future={},blank=B.empty(),version="1.0.0"}
 EC.App=App
 local driver=CreateFrame("Frame")
 
@@ -67,6 +67,7 @@ function App:show(mode)
     self.pendingOpen=nil
     if not self.window then self.window=EC.Window.new(self) end
     self.window:show(mode)
+    if EC.Launcher then EC.Launcher.update(self,mode~="follow") end
 end
 
 function App:save(body)
@@ -225,6 +226,7 @@ function App:linkChanged(event)
     elseif event=="reset" or event=="end" then
         self.pendingOpen=nil
     end
+    if EC.Launcher and event~="motion" and event~="board" and event~="expire" then EC.Launcher.update(self) end
     self:refresh(event)
 end
 
@@ -279,6 +281,7 @@ function App:incoming(prefix,text,channel,sender)
     local kind=text:sub(1,2)
     if kind=="Rh" or kind=="Qh" or kind=="Rm" then EC.Handoff.receive(self,text,member) return end
     if kind=="Re" then EC.Reactions.receive(self,text,member) return end
+    if kind=="Pg" then EC.Reactions.receivePing(self,text,member) return end
     if kind=="Qv" or kind=="Rv" then EC.Versions.receive(self,text,member.name) return end
     local leader=R.currentLeader(r,member)
     local op=text:sub(1,1)
@@ -302,6 +305,8 @@ function App:tick()
         elseif paused and not self.net.locked then
             self.net:setLocked(true)
         end
+        -- Ready checks can time out without a final event.
+        if EC.Launcher and self.net.remote then EC.Launcher.update(self) end
     end
     if self.rosterAt and now>=self.rosterAt then
         self.rosterAt=nil
@@ -348,11 +353,12 @@ function App:command(message)
         local u=self.window
         if not u or not u.frame:IsShown() or u.mode~="map" then self:show("map") end
         self.window:togglePositions()
-    elseif cmd=="briefing" then
+    elseif cmd=="briefing" or cmd=="guide" then
         local u=self.window
-        if u and u.frame:IsShown() and u.mode=="map" then u:toggleBriefing()
+        if u and u.frame:IsShown() and u.mode=="map" then
+            if cmd=="briefing" or self.db.briefingCollapsed then u:toggleBriefing() end
         else self.db.briefingCollapsed=false self:show("map") end
-    elseif cmd=="guide" or cmd=="map" or cmd=="generic" then
+    elseif cmd=="map" or cmd=="generic" then
         self:show(cmd)
     elseif cmd=="stop" then self.net:stop()
     elseif cmd=="status" then self:diagnose()
@@ -365,7 +371,7 @@ function App:command(message)
         else self:show() end
     elseif EC.Launcher and EC.Launcher.command(self,cmd,args) then return
     else
-        say("/lockin toggles the window. Use map, briefing, guide or generic.")
+        say("/lockin toggles the window. Use map, briefing or generic.")
         say("Use live or stop to present. Other commands include positions, status, settings, minimap and reset.")
     end
 end
@@ -406,13 +412,10 @@ local instanceEvents={
 driver:SetScript("OnEvent",function(_,event,...)
     if event=="PLAYER_LOGIN" then App:login() return end
     if not App.net then return end
+    if event=="ITEM_DATA_LOAD_RESULT" then EC.Loot.loaded(App.window,...) return end
     if instanceEvents[event] then EC.RaidProgress.event(App,event,...) return end
     if event=="PLAYER_ENTERING_WORLD" or event=="ENCOUNTER_START" or event=="ENCOUNTER_END" then
         EC.RaidProgress.event(App,event,...)
-    end
-    if event=="SCREENSHOT_SUCCEEDED" or event=="SCREENSHOT_FAILED" then
-        EC.MapCopy.result(App.window,event=="SCREENSHOT_SUCCEEDED")
-        return
     end
     if App.window and App.window.capturing and (event=="PLAYER_ENTERING_WORLD"
         or event=="PLAYER_REGEN_DISABLED" or event=="ENCOUNTER_START"
@@ -457,6 +460,7 @@ for _,event in ipairs({
     "PLAYER_LOGIN","PLAYER_ENTERING_WORLD","CHAT_MSG_ADDON","GROUP_ROSTER_UPDATE","GROUP_LEFT",
     "PARTY_LEADER_CHANGED","ENCOUNTER_START","ENCOUNTER_END","ADDON_RESTRICTION_STATE_CHANGED",
     "UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","PORTRAITS_UPDATED","PLAYER_REGEN_DISABLED",
-    "READY_CHECK","READY_CHECK_CONFIRM","READY_CHECK_FINISHED","SCREENSHOT_SUCCEEDED","SCREENSHOT_FAILED",
+    "READY_CHECK","READY_CHECK_CONFIRM","READY_CHECK_FINISHED",
 }) do driver:RegisterEvent(event) end
 for event in pairs(instanceEvents) do driver:RegisterEvent(event) end
+EC.Loot.events=pcall(driver.RegisterEvent,driver,"ITEM_DATA_LOAD_RESULT")

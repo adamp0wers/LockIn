@@ -168,6 +168,7 @@ end
 function Win:layoutWorkspace(encounter,pinned)
     local editing=self.editing
     EC.Themes.apply(self,encounter)
+    if not pinned and self.briefing and self.briefing.loot then self.briefing.loot:blur() end
     self.briefingFrame:SetShown(pinned)
     if pinned then
         place(self.briefingFrame,self.editor,MAP,HEAD)
@@ -182,10 +183,16 @@ function Win:layoutWorkspace(encounter,pinned)
     place(row,self.editor,0,encounter and HEAD or 98)
     place(self.rackRule,row,0,h-1)
     self.rackRule:SetWidth(MAP)
-    for i,key in ipairs({"Move","Arrow","Erase"}) do
-        place(self.tools[key],row,14+(i-1)*46,y)
+    local live=editing and self.app.net.out~=nil
+    self.pingButton:SetShown(live)
+    if live then
+        place(self.pingButton,row,134,y)
+        K.state(self.pingButton,not self.app:sharingPaused(),self.pingArmed)
     end
-    for i=1,3 do place(self.picks[i],row,181+(i-1)*50,y) end
+    for i,key in ipairs({"Move","Arrow","Erase"}) do
+        place(self.tools[key],row,live and 5+(i-1)*43 or 14+(i-1)*46,y)
+    end
+    for i=1,3 do place(self.picks[i],row,live and 188+(i-1)*49 or 181+(i-1)*50,y) end
     place(self.bossControl,row,366,y)
     place(self.markToggle,row,635,y)
     place(self.labelControl,row,744,y)
@@ -204,7 +211,7 @@ function Win:layoutWorkspace(encounter,pinned)
     end
     self.markCover:SetSize(self.width,self.height)
     place(self.markTray,self.content,488,encounter and 128 or 144)
-    for i,x in ipairs({165,346,616,801,956}) do
+    for i,x in ipairs({live and 181 or 165,346,616,801,956}) do
         place(self.rackLines[i],row,x,y+8)
         self.rackLines[i]:SetShown(i~=4)
     end
@@ -220,7 +227,6 @@ local function returnLegacy(self)
     self.percent:SetHeight(53)
     place(self.plus,h,941,8)
     place(self.close,h,997,8)
-    place(self.guideTab,h,103,54)
     place(self.action,h,930,59)
     place(self.back,h,748,56)
     self.more:SetShown(self.mode=="generic" and self.editing)
@@ -306,7 +312,7 @@ function Win:workspaceHead(encounter,plan,phase)
     for _,f in ipairs({self.bossBackground,self.bossRule,self.hero,self.bossPick,
         self.more,self.dismissMap,self.railDivider}) do f:SetShown(encounter) end
     for _,f in ipairs({self.title,self.bossTab,self.close,self.percent,self.minus,
-        self.plus,self.guideTab,self.status}) do f:SetShown(not encounter) end
+        self.plus,self.status}) do f:SetShown(not encounter) end
     self.count:Hide()
     self.previous:SetShown(encounter)
     self.nextBoss:SetShown(encounter)

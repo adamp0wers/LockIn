@@ -6,6 +6,19 @@ come from the supplied Hyjal Summit | Trample WoW Forever guide dated
 28 December 2026. These are static reference materials. The addon does not
 retrieve external data.
 
+Encounter loot
+
+* WoW Forever 1.60.1, checked 29 December 2026. The individual Wowhead
+  NPC and object tables supply observed counts. Each rate uses the sample
+  for its own source. Missing rates have no reliable denominator.
+  https://www.wowhead.com/forever/guide/raids/hyjal-summit/rewards-loot-item-levels
+  https://www.icy-veins.com/wow-forever/hyjal-summit-overview/
+  https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair
+  https://timesaver.gg/tools/wow-forever/bis/raids/hyjal-summit
+  https://mobalytics.gg/wow-forever/guides/taldramir-legendary-staff
+  WoW supplies the item art and tooltips. See docs/hyjal/LOOT.md in
+  the repository for the individual source links and caveats.
+
 Raid progress
 
 * Hyjal Summit's map ID, encounter IDs and official encounter names
@@ -57,9 +70,7 @@ Art
   when available. Fallback medallions follow the supplied role reference.
   https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle
 
-* Minimap choices 01–20 were made with OpenAI image generation for
-  Lock In! Choices 21–36 are original vector drawings.
-  The Lock In! launcher and project icon use choice 31.
+* The Lock In! launcher and project icon use the same original artwork.
   The editing tools, ten audience reactions, ground effect masks and
   tactical symbols are original project artwork.
   None is used as an ability icon.
