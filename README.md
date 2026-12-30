@@ -6,7 +6,7 @@ Before a pull, the raid leader can share a Hyjal Summit map, show assignments an
 
 ## Install
 
-[Get Lock In! on CurseForge](https://www.curseforge.com/wow/addons/lock-in) · [GitHub releases](https://github.com/adamp0wers/LockIn/releases)
+[Download Lock In! 1.0.0 on CurseForge](https://www.curseforge.com/wow/addons/lock-in/files/10748177) · [All CurseForge files](https://www.curseforge.com/wow/addons/lock-in/files)
 
 1. Close WoW. If you used **Encounter Coordinator**, follow the upgrade steps below before logging in.
 2. Extract `LockIn-1.0.0-Forever.zip` into your Forever client's `Interface\AddOns` directory. From a source checkout, copy just the [LockIn folder](LockIn). The file path should end in `_forever_\Interface\AddOns\LockIn\LockIn.toc`. See [Forever’s install guide](https://foreverbase.org/en/addons/install/).

@@ -18,7 +18,9 @@ Use the existing [project 1917139](https://authors.curseforge.com/#/projects/191
 
 ## Release files
 
-- [Lock In! 1.0](https://authors.curseforge.com/#/projects/1917139/files/10748177) uses `LockIn-1.0.0-Forever.zip` for WoW Forever 1.60.1. Submitted on 30 December 2026 as **Release** with automatic publication after approval. [File notes](curseforge/CHANGELOG.md) · [CurseForge file](https://www.curseforge.com/wow/addons/lock-in/files/10748177)
+[Lock In! 1.0.0](https://www.curseforge.com/wow/addons/lock-in/files/10748177) is a public **Release** for WoW Forever 1.60.1. The downloaded `LockIn-1.0.0-Forever.zip` matches the tested build from [source commit 03c1582](https://github.com/adamp0wers/LockIn/commit/03c1582200e5df957b91baa4212aa13e4bcd7d69). [File notes](curseforge/CHANGELOG.md) · [Author record](https://authors.curseforge.com/#/projects/1917139/files/10748177)
+
+SHA-256 `95b2cb1a02d404472ca8e09bb25530fcb4b6ac79982252b040e24a4b77623ab9`
 
 ## Earlier Alpha files
 
@@ -47,5 +49,6 @@ Before building a ZIP, set the intended version and [review the loot](../README.
 
 1. Use the [build and test commands](../README.md#rebuild-and-test). Verify the version in the TOC and Main.lua, the changelog, the credits and the exact ZIP. Only the Forever addon ZIP belongs in the file upload. Keep the font setup script, browser simulations and reference files separate.
 2. Follow the [in-game test plan](../README.md#first-in-game-test) on matching Forever clients. Check clean installs and upgrades, saved plans, the official launcher, live reminders, map snipping, loot search, item tooltips, ready checks, encounter recovery and leadership transfer. Verify `Interface\AddOns\LockIn\LockIn.toc` and `/lockin status`. Use actual in-game screenshots for the public gallery.
-3. Use **Files** on the existing project. Choose the tested game version, release type and publication setting. Attach the matching changelog. An Alpha stays off the CurseForge app. A normal app release requires approval, a Release file, a game version and Experimental switched off. See the [submission guide](https://support.curseforge.com/support/solutions/articles/9000197241) and [WoW app requirements](https://support.curseforge.com/support/solutions/articles/9000196615-known-issues).
-4. After an app release, verify an install in the Forever profile. Keep credentials out of the addon and repository. The [Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api) can use the same project ID for later file uploads.
+3. Publish the approved source and documentation to GitHub through the GitHub MCP connector. Check the remote commit against the tested source. Keep packaged ZIPs on CurseForge only.
+4. Use the [CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api) for project `1917139`. Submit the verified ZIP once with the tested game version, matching changelog and approved publication settings. For a public release, set `releaseType` to `release` and `isMarkedForManualRelease` to `false`. Keep credentials out of the addon and repository.
+5. Record the returned file ID. When the release is public, compare the downloaded ZIP’s SHA-256 with the tested build, update the README download link and verify installation in a Forever profile. See [WoW app requirements](https://support.curseforge.com/support/solutions/articles/9000196615-known-issues).
