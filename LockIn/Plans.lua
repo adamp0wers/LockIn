@@ -26,6 +26,7 @@ function App:switchMaps(raid)
     self.db.useRaidMaps=raid or nil
     self.planKey,self.planHistory,self.past,self.future=nil,nil,{},{}
     self:loadSlot()
+    EC.LeaderMaps.changed(self)
     self:show("current")
 end
 
@@ -134,6 +135,13 @@ local function decode(body,boss,small)
     return plan,encoded or compact or body
 end
 
+-- Read without opening a map, switching history, or writing a draft.
+function App:raidPlan(db,boss,small)
+    local body=db.hyjal[keyFor(db,boss,small)]
+    if body==nil then return starter(db,boss,small) end
+    return (decode(body,boss,small))
+end
+
 function App:storedBody()
     if self.coedit then return self.coedit.body end
     local db=self:book()
@@ -144,7 +152,9 @@ end
 function App:storeBody(body)
     local db=self:book()
     local plans=self.plan.boss and db.hyjal or db.slots
+    local previous=plans[self.planKey]
     plans[self.planKey]=body
+    if self.plan.boss then EC.RaidSetup.edited(self,db,self.planKey,previous,self.plan) end
 end
 
 -- Keep only the three most recently visited inactive history stacks. Saved
@@ -177,7 +187,9 @@ function App:loadSlot()
     end
     db.hyjal=type(db.hyjal)=="table" and db.hyjal or {}
     db.variants=type(db.variants)=="table" and db.variants or {}
-    self.db.baselines=type(self.db.baselines)=="table" and self.db.baselines or {}
+    db.baselines=type(db.baselines)=="table" and db.baselines or {}
+    db.layoutNames=type(db.layoutNames)=="table" and db.layoutNames or {}
+    db.savedVariants=type(db.savedVariants)=="table" and db.savedVariants or {}
     for i,room in ipairs(H.roomPlans) do
         db.variants[i]=room.small and db.variants[i]==true or false
     end
@@ -202,6 +214,9 @@ function App:selectBoss(index,small)
     local db=self:book()
     if index then
         if small==nil then small=db.variants[index] end
+        if H.roomPlans[index].small and db.savedVariants[index]==nil then
+            db.savedVariants[index]=db.variants[index]
+        end
         db.variants[index]=H.roomPlans[index].small and small==true or false
     end
     if self.window then self.window:cancel() end
@@ -233,7 +248,7 @@ local function baselineKey(self,id)
     local key=keyFor(self:book(),p.boss,p.small)
     if not p.boss then return key end
     id=id or (p.phaseIds and p.phaseIds[p.active]) or p.active
-    return id==1 and key or key.."/"..string.format("%.0f",id)
+    return EC.RaidSetup.phaseKey(key,id)
 end
 
 -- Editors can create phases on different clients. Use independent 31-bit
@@ -242,7 +257,7 @@ local function nextId(self)
     local used={}
     for _,id in ipairs(self.plan.phaseIds) do used[id]=true end
     local id=math.random(0,32767)*65536+math.random(1,65535)
-    while id<=W.MAX_PHASES or used[id] or self.db.baselines[baselineKey(self,id)] do
+    while id<=W.MAX_PHASES or used[id] or self:book().baselines[baselineKey(self,id)] do
         id=id==W.MAX_PHASE_ID and W.MAX_PHASES+1 or id+1
     end
     return id
@@ -335,9 +350,12 @@ local function snapshot(plan,page)
     return W.encode(base)
 end
 
+EC.RaidSetup.snapshot=snapshot
+
 local function baseline(self)
     local key=baselineKey(self)
-    local source=self.db.baselines[key]
+    local saves=self:book().baselines
+    local source=saves[key]
     if type(source)~="string" then return end
     if source~=self.baselineSource or key~=self.baselineKey then
         local plan=self.plan
@@ -348,7 +366,7 @@ local function baseline(self)
             -- later phase. Preserve that snapshot exactly, including blanks.
             local updated=p.boss and snapshot(p,p.pages[1]) or W.encode(p) or compact
             if updated and updated~=source then
-                self.db.baselines[key]=updated
+                saves[key]=updated
                 source=updated
             end
             self.baselinePage=p.pages[1]
@@ -370,12 +388,16 @@ function App:layoutActions()
     local original=p.boss and starterPage(p.boss,p.small,p.active) or B.new(self:book().slot==1).pages[p.active]
     local stored=baseline(self)
     local changed=not stored or current~=snapshot(p,stored)
+    local book=self:book()
+    local savedName=book.layoutNames[baselineKey(self)]
+    local publish=p.boss and (savedName and savedName~=p.phaseNames[p.active]
+        or book.savedVariants[p.boss]~=nil and book.savedVariants[p.boss]~=p.small)
     local occupied=#page.tokens>0 or #page.arrows>0 or page.danger~=nil
     local reset=current~=snapshot(p,original)
     local originalOccupied=#original.tokens>0 or #original.arrows>0
     local sameReset=not originalOccupied and page.room==original.room
     local count=p.phaseNames and #p.phaseNames
-    return {save=changed and current~=nil and (p.boss~=nil or occupied),
+    return {save=(changed or publish) and current~=nil and (p.boss~=nil or occupied),
         load=changed and stored~=nil,reset=reset and not sameReset,clear=occupied,
         add=count~=nil and count<W.MAX_PHASES,rename=count~=nil,delete=count~=nil and count>1,
         copy=(not p.boss or count~=nil) and p.active<(count and W.MAX_PHASES or B.PHASES)}
@@ -387,9 +409,18 @@ function App:saveBaseline()
     local plan=self.plan
     local body=snapshot(plan,plan.pages[plan.active])
     if not body then return false end
-    self.db.baselines[baselineKey(self)]=body
+    local db,key=self:book(),baselineKey(self)
+    db.baselines[key]=body
+    if plan.boss then
+        db.layoutNames[key]=plan.phaseNames[plan.active]
+        db.savedVariants[plan.boss]=plan.small==true
+        EC.LeaderMaps.changed(self,plan.boss)
+    end
     self:refresh()
-    if self.window then self.window:message("Layout saved.") end
+    if self.window then
+        self.window:message(plan.boss and self.roster.raid and self.roster.isLeader
+            and "Layout saved. This phase will sync with the raid." or "Layout saved.")
+    end
     return true
 end
 

@@ -62,6 +62,7 @@ local function flush(c)
         elseif r.kind=="EditBox" then action="input"
         elseif r.mouse and (r.scripts.OnEnter or r.scripts.OnLeave) then action="hover"
         elseif r.mouse then action="block" end
+        if not r.enabled and r.motionWhileDisabled then action="hover" end
         if win then
             if win.canvas and win.canvas.surface==r then action="surface" end
             if win.frame==r then action="window" end
@@ -200,15 +201,23 @@ for _,c in ipairs(w.clients) do
     map:SetSize(140,140)
     map:SetPoint("TOPRIGHT",c.env.UIParent,"TOPRIGHT",-20,-20)
     c.EC.Launcher.install(c.app)
-    -- The browser toolbar animates its own ring without repainting the board.
+    -- The toolbar animates the rings and icon without repainting the board.
     c.app.launcher.button.pulse:SetScript("OnUpdate",nil)
+    c.app.launcher.button.hoverPulse:SetScript("OnUpdate",nil)
 end
-leader:cmd("map").action:click()
-w:advance(1.2)
+local browseSetup=js.global.location.hash=="#setup"
+if browseSetup then
+    leader:cmd("map")
+    viewer:cmd("map")
+    w:advance(3)
+else
+    leader:cmd("map").action:click()
+    w:advance(1.2)
+end
 -- The comparison link shows a decline alongside a positive answer. Both
 -- clients see the same results through the real addon transport.
 local compareRoster=js.global.location.hash=="#roster"
-finishCheck(not compareRoster)
+if not browseSetup then finishCheck(not compareRoster) end
 leader.app.readyNextAt=nil
 if compareRoster then
     w:advance(1.5)

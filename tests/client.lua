@@ -148,6 +148,7 @@ function Widget:SetScale(v) self.scale=v end
 function Widget:GetScale() return self.scale end
 function Widget:GetEffectiveScale() return self.scale*(self.parent and self.parent:GetEffectiveScale() or 1) end
 function Widget:SetEnabled(v) self.enabled=v end
+function Widget:SetMotionScriptsWhileDisabled(v) self.motionWhileDisabled=v end
 function Widget:Enable() self:SetEnabled(true) end
 function Widget:Disable() self:SetEnabled(false) end
 function Widget:IsEnabled() return self.enabled end
@@ -337,6 +338,7 @@ function World:add(id,db,screen,legacy)
     for _,file in ipairs(files) do
         setfenv(assert(loadfile(file)),e)("LockIn",c.EC)
     end
+    if self.bareMaps then c.EC.DefaultSetup=nil end
     c.app=c.EC.App
     c:event("PLAYER_LOGIN")
     c:event("PLAYER_ENTERING_WORLD")
@@ -368,6 +370,21 @@ function World:send(c,prefix,data,channel)
     if self.onSend then self.onSend(item) end
     self.pending[#self.pending+1]=item
     return 0
+end
+
+-- A raid with no saved layouts may exchange discovery and an empty inventory.
+-- Tests of unrelated private traffic must still catch any actual map contents,
+-- targeted requests, version reports or unexpected sends in other channels.
+function World:withoutDiscovery()
+    local other={}
+    for _,m in ipairs(self.messages) do
+        local inventory=m.data:match("^Mb1%d+:([0-9a-f]+)$")
+        local discovery=m.data:match("^Qb1%d+:$")
+        if m.channel~="RAID" or not (discovery or inventory==string.rep("00000131",13)) then
+            other[#other+1]=m
+        end
+    end
+    return other
 end
 
 function World:deliver()

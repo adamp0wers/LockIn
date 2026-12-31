@@ -137,6 +137,7 @@ function Win:openMore()
     local legacy=self.mode=="generic"
     if not legacy then self:positionMenu(item) end
     if EC.Launcher then item("Settings","Settings",function() app:command("settings") end) end
+    self:setupMenu(item)
     local divider=#labels
     if self.editing and (self.mode=="map" or legacy) then
         local plan,phase=app.plan,app.plan.active
@@ -264,7 +265,7 @@ function Win:buildChrome()
     danger.warning=UI.label(danger,0,0,39,40,"!",18,{1,.96,.8},"CENTER")
     danger.warning.ecBold=true
     danger.tipDetail="Drag to paint. Right-click a stroke to remove it."
-    self.pingButton=K.tool(self.palette,134,6,40,40,"",function()
+    self.pingButton=K.tool(self.palette,164,6,40,40,"",function()
         if not self.app.net.out or self.app:sharingPaused() or self.activeInput then return end
         local arm=not self.pingArmed
         self:menuHide()
@@ -278,8 +279,7 @@ function Win:buildChrome()
         self:refresh()
     end)
     icon(self,self.pingButton,"Ping map","RangePulse",26,40)
-    K.art(self.pingButton,14,14,12,12,"UI/UnitDot","OVERLAY"):SetVertexColor(1,.85,.49)
-    self.pingButton.tipDetail="Click repeatedly or Alt-click. Each ping lasts 3 seconds."
+    self.pingButton.dot=K.art(self.pingButton,14,14,12,12,"UI/UnitDot","OVERLAY")
     icon(self,self.undo,"Undo","UndoSmall",22)
     icon(self,self.redo,"Redo","RedoSmall",22)
     self.copyMap=K.tool(self.palette,780,6,40,40,"",function() EC.MapCopy.start(self) end)
@@ -292,7 +292,7 @@ function Win:buildChrome()
     icon(self,self.saveLayout,"Save layout","Baseline",21,40)
     icon(self,self.loadLayout,"Load layout","LoadLayout",22,40)
     icon(self,self.copyNext,"Copy to next phase","CopyNext",23,40)
-    self.saveLayout.tipDetail="Save this phase on your character."
+    self.saveLayout.tipDetail="Raid leaders share this phase on save."
     self.loadLayout.tipDetail="Restore your saved layout for this phase."
     self.copyNext.tipDetail="Copy markers and arrows to the next phase."
     icon(self,self.labelControl,"Label",nil,20)
@@ -321,6 +321,23 @@ function Win:buildChrome()
     for i=4,5 do self.rackLines[i]=UI.rect(self.palette,0,12,1,26,K.color("32353a"),"BORDER") end
 end
 
+function Win:updatePingButton()
+    local button,app=self.pingButton,self.app
+    local enabled=self.editing and app.net.out~=nil and not app:sharingPaused()
+    button.mono=enabled and button.ecGlyph or nil
+    K.state(button,enabled,enabled and self.pingArmed)
+    if enabled then
+        button.dot:SetVertexColor(1,.85,.49)
+        button.tipDetail="Click repeatedly or Alt-click. Each ping lasts 3 seconds."
+    else
+        button.ecGlyph:SetVertexColor(.82,.82,.82)
+        button.dot:SetVertexColor(.82,.82,.82)
+        button.tipDetail=app.net.out and "Pings resume when live sharing resumes."
+            or app.coedit and "Only the presenter can ping."
+            or "Start live to ping the map."
+    end
+end
+
 function Win:liveControl(status)
     local back=self.back:IsShown()
     local chip=back and self.back or self.action
@@ -331,6 +348,12 @@ function Win:liveControl(status)
     if back then
         name=self.backName
         label,symbol,detail="Return","Prev","Go back to the presented map."
+    elseif self.inspect then
+        local saved
+        label,detail,saved=EC.LeaderMaps.badge(self)
+        name,symbol=saved and "Leader’s saved map" or label,"LoadLayout"
+        if saved then ink,fill,rim="a0e7bd","0e221c","355448"
+        else ink,fill,rim="c2d6ea","121f30","395475" end
     elseif not self.editing or app.coedit then
         name,label,symbol="My spot","My spot","Crosshair"
         detail=app.db.highlight and "Stop highlighting your marker." or "Highlight your marker on the live map."

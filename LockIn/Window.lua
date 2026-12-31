@@ -59,7 +59,8 @@ local function buildHead(self)
         self:navigate(self.app:editable() and "current" or "follow")
     end,14,GOLD,"RIGHT","bold")
     self.action=K.cta(top,930,59,130,33,"Start live",function()
-        if self.editing and not self.app.coedit then self.app:toggleLive(true)
+        if self.inspect then EC.LeaderMaps.retry(self.app) self:labels()
+        elseif self.editing and not self.app.coedit then self.app:toggleLive(true)
         else
             self.app.db.highlight=not self.app.db.highlight
             self:refresh()
@@ -307,6 +308,7 @@ function Win:dismiss()
             active:SetText("")
         end
     end
+    if self.setupReview then self.setupReview:Hide() end
     if self.modal then self.modal:Hide() end
 end
 
@@ -333,6 +335,7 @@ function Win:dialog(title,initial,maxLetters,callback,multiline)
     self.dialogHint:SetText(not callback and "Press Ctrl+C to copy the selected text."
         or multiline and "Saved to this character only." or "Enter saves. Escape cancels.")
     self.dialogSave:SetShown(callback~=nil)
+    self.dialogSave.caption:SetText("Save")
     self.dialogCancel.caption:SetText(callback and "Cancel" or "Close")
     local y=multiline and 295 or 145
     K.place(self.dialogCancel,self.dialogFrame,callback and 374 or 498,y)
@@ -576,7 +579,7 @@ function Win.new(app)
     self.waiting=UI.child(self.editor,230,362,620,66)
     self.waiting:SetFrameLevel(self.content:GetFrameLevel()+10)
     K.fill(self.waiting,"050505ed")
-    self.waitLabel=K.font(self.waiting,10,0,600,66,"Waiting for the group leader to start a plan.",17,TEXT,"CENTER")
+    self.waitLabel=K.font(self.waiting,10,0,600,66,"Receiving the leader’s live plan…",17,TEXT,"CENTER")
     f:SetScript("OnHide",function()
         EC.MapCopy.close(self)
         if self.briefing and self.briefing.loot then self.briefing.loot:blur() end
@@ -684,6 +687,7 @@ function Win:navigate(mode,index,small)
     self.tool,self.notice,self.phaseShown="Move",nil,nil
     self.canvas.tween=nil
     self.follow,self.inspect=false,nil
+    self.libraryEntry,self.libraryShelf,self.libraryIdle=nil,nil,nil
     if not index then index=self.boss or db.guideBoss or 1 end
     if small==nil then
         -- Selecting the presented boss must rejoin its actual map, even if
@@ -703,8 +707,8 @@ function Win:navigate(mode,index,small)
         if editable then
             app:selectBoss(index,small)
             db.lastView,db.guideBoss="map",index
-        elseif r and r.plan and r.plan.boss==index and (r.plan.small==true)==small then self.follow=true
-        else self.inspect=app:starter(index,small) end
+        elseif r and not r.ended and r.plan and r.plan.boss==index and (r.plan.small==true)==small then self.follow=true
+        else EC.LeaderMaps.browse(self,index,small) end
     elseif mode=="generic" then
         if editable then
             -- Opening a private custom board from a boss map ends any
@@ -764,7 +768,7 @@ function Win:labels()
     if self.mode=="map" then
         self:liveControl(status)
     end
-    if self.inspect then status,color="Local preview",K.color(MUTED) end
+    if self.inspect then status,color=EC.LeaderMaps.badge(self),K.color(MUTED) end
     self.status:SetText(status)
     UI.textColor(self.status,color)
     self:boardFeedback()
@@ -805,7 +809,7 @@ function Win:head(plan,phase,canChoose)
     else
         self.action.ecStyle=app.db.highlight and "primary" or "control"
         self.action.caption:SetText("My spot")
-        K.state(self.action,plan~=nil and not self.inspect,app.db.highlight)
+        K.state(self.action,plan~=nil and (not self.inspect or app.mapShelf~=nil),app.db.highlight)
     end
     local canReturn=app.net.out~=nil or (app.net.remote and app.net.remote.plan)
     self.back:SetShown(not not (canReturn and self.inspect))
@@ -853,9 +857,18 @@ function Win:refresh(reason)
         self:dismiss()
         self:menuHide()
         self.inspect=nil
+        self.libraryEntry,self.libraryShelf,self.libraryIdle=nil,nil,nil
         self.follow=not edit
     elseif self.inlineCurrent and not self.inlineCurrent() then
         self:dismiss()
+    end
+    if not edit and not app.carry and not app.net.out then
+        if self.libraryIdle and r and r.plan and not r.ended then
+            self.inspect,self.libraryEntry,self.libraryShelf,self.libraryIdle=nil,nil,nil,nil
+            self.follow=true
+        elseif self.inspect or not (r and r.plan) then
+            EC.LeaderMaps.browse(self,self.inspect and self.inspect.boss or self.boss or 1,self.small)
+        end
     end
     local plan,page,idx
     if self.inspect and not edit then
@@ -886,9 +899,6 @@ function Win:refresh(reason)
     local canChoose=page and (edit or self.inspect or app.net.locked or (r and (r.ended or r.stale)))
     self:head(plan,idx,canChoose)
     self.waiting:SetShown(not page)
-    if not page then
-        self.waitLabel:SetText(r and not r.ended and "Receiving the leader’s plan…" or "Waiting for the group leader to start a plan.")
-    end
     if edit and page then
         for name,b in pairs(self.tools) do K.state(b,true,self.tool==name and not self.pick and not self.pingArmed) end
         K.enabled(self.undo,#app.past>0)

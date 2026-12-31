@@ -117,7 +117,8 @@ return function(World,test,eq)
 
     local function checkTraffic(w,requester,participants)
         local reports,stamp={}
-        for _,m in ipairs(w.messages) do
+        local messages=w:withoutDiscovery()
+        for _,m in ipairs(messages) do
             local op,when,version=m.data:match("^([QR]v)(%d+):(%d+%.%d+%.%d+)$")
             eq(op,m.from==requester and "Qv" or "Rv","unexpected private packet")
             stamp=stamp or when
@@ -126,7 +127,7 @@ return function(World,test,eq)
             assert(not reports[m.from],"repeated version response from "..m.from)
             reports[m.from]=true
         end
-        eq(#w.messages,participants)
+        eq(#messages,participants)
         for _,c in pairs(w.clients) do
             assert(reports[c.id],"missing version response")
             assert(not c.app.net.out and not c.app.net.remote,"version request created a board session")
@@ -142,8 +143,9 @@ return function(World,test,eq)
                 if pass==2 then win.briefing.collapse:click() end
                 for _,mode in ipairs({"map","generic","map"}) do
                     c:cmd(mode)
-                    eq(win.mode,mode)
-                    eq(win.briefingFrame:IsVisible(),mode=="map" and pass==1)
+                    local expected=c==g and "map" or mode
+                    eq(win.mode,expected)
+                    eq(win.briefingFrame:IsVisible(),expected=="map" and pass==1)
                     local button=control(c)
                     eq(button.ecName,"Check versions")
                     eq(button.caption:GetText(),"Check versions")

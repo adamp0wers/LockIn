@@ -36,14 +36,19 @@ nav,.controls,.exports{gap:var(--gap)}
 #handoff{color:var(--gold)}
 .bar nav button[aria-pressed=true]::before{content:"";position:absolute;bottom:-6px;left:12%;right:12%;height:2px;background:var(--gold);border-radius:2px}
 #minimap,#settings{width:36px;height:36px;border-radius:50%;color:var(--gold)}
-#minimap canvas{display:block;width:100%;height:100%}
+#minimap canvas{display:block;width:25px;height:25px}
 #minimap:hover{box-shadow:0 0 9px #eac07e42}
-#minimap.invited::before,#minimap.invited::after{content:"";position:absolute;inset:-3px;border:2px solid #ffd88c;border-radius:50%;pointer-events:none}
+#minimap:hover canvas{animation:miniSwell 1.3s ease-in-out infinite,miniGlint .65s ease-in-out infinite}
+#minimap:hover:not(.invited)::before{content:"";position:absolute;inset:calc(50% - 14.5px);border:2px solid #ffdd91;border-radius:50%;pointer-events:none;animation:hoverRim 1.3s ease-in-out infinite}
+@keyframes miniSwell{0%,100%{transform:scale(1.12)}50%{transform:scale(1)}}
+@keyframes miniGlint{0%,100%{filter:brightness(1.48) drop-shadow(0 0 3px #ffbb6380)}40%,60%{filter:brightness(1.03)}}
+@keyframes hoverRim{0%,100%{opacity:.83;transform:scale(1.08)}50%{opacity:.16;transform:scale(.97)}}
+#minimap.invited::before,#minimap.invited::after{content:"";position:absolute;inset:calc(50% - 15.5px);border:2px solid #ffd88c;border-radius:50%;pointer-events:none}
 #minimap.invited::before{box-shadow:0 0 8px #ffb94099;animation:inviteRim 1.6s ease-in-out infinite}
 #minimap.invited::after{animation:inviteWave 1.6s ease-out infinite}
 @keyframes inviteRim{50%{opacity:.32}}
 @keyframes inviteWave{from{transform:scale(1);opacity:.92}to{transform:scale(1.48);opacity:0}}
-@media(prefers-reduced-motion:reduce){#minimap.invited::before,#minimap.invited::after{animation:none}}
+@media(prefers-reduced-motion:reduce){#minimap.invited::before,#minimap.invited::after,#minimap:hover canvas,#minimap:hover:not(.invited)::before{animation:none}#minimap:hover canvas{filter:brightness(1.18)}}
 #settings{border:1px solid #715530}
 #settings svg{width:21px;height:21px}
 input{accent-color:var(--gold)}
@@ -599,7 +604,7 @@ function paint(view){
         bounds(n,view);
         if(!n.visible||!n.inWindow)continue;
         if(n.layer)drawing.push(n);
-        else if(n.action&&n.action!=="window"&&n.enabled)hits.push(n);
+        else if(n.action&&n.action!=="window"&&(n.enabled||n.action==="hover"))hits.push(n);
         if(n.wheel)wheels.push(n);
         if(n.edit)edits.push(n);
     }
@@ -709,7 +714,7 @@ function visibleWidgets(id=leader.id){
     const v=panels[id],r=v.canvas.getBoundingClientRect(),win=v.nodes.get(v.frame);
     if(!win||!win.visible||v.section.hidden)return [];
     const sx=r.width/win.width,sy=r.height/win.height;
-    return v.hits.filter(n=>available(v,n)).map(n=>({
+    return v.hits.filter(n=>n.enabled&&available(v,n)).map(n=>({
         name:widgetName(v,n),kind:n.kind,action:n.action,
         x:r.left+(n.x-win.x)*sx,y:r.top+(n.y-win.y)*sy,width:n.width*sx,height:n.height*sy
     }));

@@ -1,5 +1,8 @@
 -- Run with Lua 5.1 from the project root. No game client or live traffic.
 local World=dofile("tests/client.lua")
+-- Board geometry tests intentionally begin at the original coordinates.
+-- raid_setup.lua also boots the actual bundled book on a fresh character.
+World.bareMaps=true
 local total,failures=0,0
 local function test(name,fn)
     total=total+1
@@ -844,6 +847,8 @@ test("malformed messages are inert; bounded decoder stress",function()
 end)
 
 dofile("tests/plans.lua")(World,test,eq)
+dofile("tests/raid_setup.lua")(World,test,eq)
+dofile("tests/leader_maps.lua")(World,test,eq)
 dofile("tests/custom_plans.lua")(World,test,eq)
 dofile("tests/custom_phase_wire.lua")(World,test,eq)
 dofile("tests/merge.lua")(World,test,eq)

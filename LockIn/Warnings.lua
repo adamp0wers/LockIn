@@ -18,6 +18,7 @@ local function parse(text)
     if text:sub(1,1)=="/" or not B.textLength(text) then return nil,plainOnly end
     return text
 end
+EC.parseRaidWarning=parse
 
 function Win:warningText(index,small)
     index=index or self.boss

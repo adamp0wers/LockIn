@@ -18,6 +18,10 @@ Use the existing [project 1917139](https://authors.curseforge.com/#/projects/191
 
 ## Release files
 
+[Lock In! 1.0.1](https://www.curseforge.com/wow/addons/lock-in/files/10757265) is a public **Release** for WoW Forever 1.60.1. The downloaded `LockIn-1.0.1-Forever.zip` matches the tested build from [source commit 266cda6](https://github.com/adamp0wers/LockIn/commit/266cda68e4fd9a751c47033dcf7628185ae9c7bf). [File notes](curseforge/CHANGELOG.md#101) · [Author record](https://authors.curseforge.com/#/projects/1917139/files/10757265)
+
+SHA-256 `dfb69324b7da303636e3e3e4775cbdb44fb50fb13f8709ff602d62dce9ae01ad`
+
 [Lock In! 1.0.0](https://www.curseforge.com/wow/addons/lock-in/files/10748177) is a public **Release** for WoW Forever 1.60.1. The downloaded `LockIn-1.0.0-Forever.zip` matches the tested build from [source commit 03c1582](https://github.com/adamp0wers/LockIn/commit/03c1582200e5df957b91baa4212aa13e4bcd7d69). [File notes](curseforge/CHANGELOG.md) · [Author record](https://authors.curseforge.com/#/projects/1917139/files/10748177)
 
 SHA-256 `95b2cb1a02d404472ca8e09bb25530fcb4b6ac79982252b040e24a4b77623ab9`

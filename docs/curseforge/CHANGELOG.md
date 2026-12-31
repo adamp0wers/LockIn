@@ -1,4 +1,16 @@
-# Lock In! 1.0.1
+# Lock In! 1.0.2
+
+Update the raid to **1.0.2** to browse the leader’s saved Hyjal maps before the briefing. Open Lock In! with `/lockin` or the minimap button.
+
+- **Browse saved maps.** When you join a raid, pick any boss and phase to see the leader’s last saved layout. Leaders can use **Save layout** on each phase. Unfinished edits stay private until you save or start live.
+- **Share a raid setup.** Open **••• → Export raid setup** to copy all 13 encounters into one code. The code includes drafts, saved layouts, player assignments and custom warnings. Private notes stay on your character.
+- **Review imports.** Choose **••• → Import raid setup** and review the contents before confirming. **Restore previous setup** brings back the setup you replaced.
+- **Find Ping easily.** Ping stays between Danger and Tank on the editing toolbar. It’s gray until you’re presenting live.
+- **Spot the minimap button.** The smaller icon pulses on hover. A gold ring still draws attention to a missed briefing.
+
+The loot check covered all 13 encounters. All 231 entries and their recorded drop rates are unchanged. This release targets WoW Forever 1.60.1.
+
+## 1.0.1
 
 Update everyone in the raid to **1.0.1** for marker sizes, danger paint and rapid pings. Open the board with `/lockin` or the minimap button.
 

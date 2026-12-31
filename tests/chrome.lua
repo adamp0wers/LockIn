@@ -129,7 +129,8 @@ return function(World,test,eq)
         assert(not t:IsVisible(),"lingering hint for "..title)
     end
 
-    local common={Settings=true}
+    local common={Settings=true,["Export raid setup"]=true,["Export my setup"]=true,
+        ["Import raid setup"]=true,["Restore previous setup"]=true}
     local edits={["Save layout"]=true,["Load layout"]=true,["Copy to next phase"]=true,
         ["Rename phase"]=true,["Delete phase"]=true,["Reset map"]=true,["Clear map"]=true}
     local legacyEdits={["Save baseline"]=true,["Load baseline"]=true,["Reset map"]=true,["Clear map"]=true}
@@ -156,6 +157,8 @@ return function(World,test,eq)
             end
         end
         assert(rows.Settings,"missing Settings")
+        assert(rows["Export raid setup"] or rows["Export my setup"])
+        assert(rows["Import raid setup"])
         assert(not rows["Raid guide"],"retired Raid guide entry in More")
         return rows
     end
@@ -331,7 +334,7 @@ return function(World,test,eq)
         tip(w,u,u.nextBoss,"Next boss")
         tip(w,u,u.addPhase,"Add phase")
         tip(w,u,u.copyMap,"Copy map","Open a clean map to snip with Win+Shift+S.")
-        tip(w,u,u.saveLayout,"Save layout","Save this phase on your character.")
+        tip(w,u,u.saveLayout,"Save layout","Raid leaders share this phase on save.")
         assert(not u.loadLayout:IsEnabled())
         tip(w,u,u.loadLayout,"Load layout","Restore your saved layout for this phase.")
         tip(w,u,u.copyNext,"Copy to next phase","Copy markers and arrows to the next phase.")
@@ -746,7 +749,7 @@ return function(World,test,eq)
         local l,g=w:add(1),w:add(2)
         local u,v=l:cmd(),g:cmd()
         assert(u.action:IsEnabled() and not v.action:IsEnabled())
-        tip(w,v,v.action,"My spot")
+        tip(w,v,v.action,"Starter")
         tip(w,u,u.action,"Start live")
         more(v)
         v.drop:click()

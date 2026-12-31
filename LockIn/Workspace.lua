@@ -183,16 +183,13 @@ function Win:layoutWorkspace(encounter,pinned)
     place(row,self.editor,0,encounter and HEAD or 98)
     place(self.rackRule,row,0,h-1)
     self.rackRule:SetWidth(MAP)
-    local live=editing and self.app.net.out~=nil
-    self.pingButton:SetShown(live)
-    if live then
-        place(self.pingButton,row,164,y)
-        K.state(self.pingButton,not self.app:sharingPaused(),self.pingArmed)
-    end
+    -- Use a fixed strip so starting or stopping never moves a tool.
     for i,key in ipairs({"Move","Arrow","Erase","Danger"}) do
-        place(self.tools[key],row,live and 4+(i-1)*40 or 5+(i-1)*43,y)
+        place(self.tools[key],row,4+(i-1)*40,y)
     end
-    for i=1,3 do place(self.picks[i],row,live and 210+(i-1)*45 or 188+(i-1)*49,y) end
+    place(self.pingButton,row,164,y)
+    self:updatePingButton()
+    for i=1,3 do place(self.picks[i],row,210+(i-1)*45,y) end
     place(self.bossControl,row,366,y)
     place(self.markToggle,row,635,y)
     place(self.labelControl,row,744,y)
@@ -211,7 +208,7 @@ function Win:layoutWorkspace(encounter,pinned)
     end
     self.markCover:SetSize(self.width,self.height)
     place(self.markTray,self.content,488,encounter and 128 or 144)
-    for i,x in ipairs({live and 207 or 181,348,616,801,956}) do
+    for i,x in ipairs({207,348,616,801,956}) do
         place(self.rackLines[i],row,x,y+8)
         self.rackLines[i]:SetShown(i~=4)
     end

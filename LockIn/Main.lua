@@ -1,6 +1,6 @@
 local addonName, EC = ...
 local B,W,R,C = EC.Board,EC.Wire,EC.Roster,EC.UI.c
-local App={past={},future={},blank=B.empty(),version="1.0.1"}
+local App={past={},future={},blank=B.empty(),version="1.0.2"}
 EC.App=App
 local driver=CreateFrame("Frame")
 
@@ -19,6 +19,7 @@ local function loadDB()
     local db=LockInDB
     if db==nil then db=EncounterCoordinatorDB end
     if type(db)~="table" then db={} end
+    if not next(db) then EC.RaidSetup.seed(db) end
     if not db.lastView then
         db.lastView=type(db.slots)=="table" and next(db.slots) and "generic" or "map"
     end
@@ -46,7 +47,8 @@ function App:editable()
     local r=self.roster
     if self.carry or self.rosterPending then return false end
     if self.coedit then return EC.Collab.active(self) end
-    return not r.channel or r.isLeader or (not self.net.remote and R.canAssist(r)) or false
+    return not r.channel or r.isLeader or (not self.net.remote and R.canAssist(r)
+        and not (self.mapShelf and self.mapShelf.browse)) or false
 end
 
 function App:display()
@@ -198,7 +200,7 @@ function App:status(compact)
     end
     if r.isLeader then return compact and "Private draft" or "Leader  /  Private draft",C.sub end
     local v=n.remote
-    if not v then return compact and "Waiting" or "Waiting for leader",C.sub end
+    if not v then return EC.LeaderMaps.status(self,compact),C.sub end
     if v.ended then return compact and "Live ended" or "Presentation ended",C.sub end
     if v.stale then return compact and "No updates" or "No recent updates",C.gold end
     if n.requestAt or v.buffer or not v.plan then return "Syncing plan",C.gold end
@@ -246,6 +248,7 @@ function App:scan()
     local me=r.me and r.byName[r.me]
     self.net.jitter=.18+((me and me.index or 1)%17)*.065
     self.net.receiptDelay=.5+(me and me.index or 1)*.16
+    EC.LeaderMaps.scan(self,old)
     if self.net.out then
         for name in pairs(self.net.out.joined) do
             if not r.byName[name] then self.net.out.joined[name]=nil end
@@ -279,6 +282,7 @@ function App:incoming(prefix,text,channel,sender)
     end
     if member.name==r.me then return end
     local kind=text:sub(1,2)
+    if kind=="Qb" or kind=="Mb" or kind=="Bb" then EC.LeaderMaps.receive(self,text,member) return end
     if kind=="Rh" or kind=="Qh" or kind=="Rm" then EC.Handoff.receive(self,text,member) return end
     if kind=="Re" then EC.Reactions.receive(self,text,member) return end
     if kind=="Pg" then EC.Reactions.receivePing(self,text,member) return end
@@ -291,6 +295,7 @@ function App:incoming(prefix,text,channel,sender)
         return
     end
     if not leader and op~="Q" then return end
+    if op=="Q" and self.net.out then EC.LeaderMaps.liveRequest(self,text,member) end
     self.net:receive(text,leader,member.name)
 end
 
@@ -323,6 +328,7 @@ function App:tick()
     EC.Collab.tick(self,now)
     EC.Versions.tick(self,now)
     EC.Reactions.tick(self,now)
+    EC.LeaderMaps.tick(self,now)
 end
 
 function App:diagnose()

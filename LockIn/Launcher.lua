@@ -5,7 +5,11 @@ EC.Launcher=Launcher
 
 local TITLE="Lock In!"
 local DEFAULT_ANGLE=215
-local ICON_SIZE,ICON=34,"UI/Minimap"
+-- This artwork fills the texture right to its edge. Match the visible
+-- diameter of the neighboring gold-rimmed minimap buttons.
+local ICON_SIZE,ICON=25,"UI/Minimap"
+local RING_PAD=3
+local RING_SIZE=ICON_SIZE+2*RING_PAD
 local PANEL_W,PANEL_H=536,330
 
 -- Only a complete live plan from the leader is an invitation.
@@ -24,7 +28,7 @@ end
 -- reserved for dragging. Neither ring changes the hit area or the icon.
 local function animate(pulse)
     local t=((GetTime()-pulse.started)/1.6)%1
-    local size=42+20*(1-(1-t)^2)
+    local size=RING_SIZE+15*(1-(1-t)^2)
     pulse.rim:SetAlpha(.62+.35*math.cos(2*math.pi*t))
     pulse.wave:SetSize(size,size)
     pulse.wave:SetAlpha(.92*(1-t)^2)
@@ -34,14 +38,51 @@ local function makePulse(button)
     local pulse=UI.child(button,0,0,ICON_SIZE,ICON_SIZE)
     pulse:Hide()
     pulse:EnableMouse(false)
-    pulse.rim=K.art(pulse,-4,-4,42,42,"UI/Selection","OVERLAY")
+    pulse.rim=K.art(pulse,-RING_PAD,-RING_PAD,RING_SIZE,RING_SIZE,"UI/Selection","OVERLAY")
     pulse.rim:SetVertexColor(1,.87,.54)
-    pulse.wave=K.art(pulse,0,0,42,42,"UI/Selection","ARTWORK")
+    pulse.wave=K.art(pulse,0,0,RING_SIZE,RING_SIZE,"UI/Selection","ARTWORK")
     pulse.wave:ClearAllPoints()
     pulse.wave:SetPoint("CENTER",pulse,"CENTER",0,0)
     pulse.wave:SetVertexColor(1,.73,.36)
     pulse:SetScript("OnUpdate",animate)
     return pulse
+end
+
+-- Hover animates the artwork only. Keep the button's hit area still and
+-- leave the independent live invitation running at its original cadence.
+local function animateHover(f)
+    local t=((GetTime()-f.started)/1.3)%1
+    local swell=.5+.5*math.cos(2*math.pi*t)
+    local flash=(.5+.5*math.cos(4*math.pi*t))^3
+    local size=ICON_SIZE+3*swell
+    f.icon:SetSize(size,size)
+    f.shine:SetAlpha(.04+.46*flash)
+    f.rim:SetSize(size+4,size+4)
+    f.rim:SetAlpha(f:GetParent().reminder and 0 or .16+.67*swell)
+end
+
+local function makeHover(button)
+    local f=UI.child(button,0,0,ICON_SIZE,ICON_SIZE)
+    f:Hide()
+    f:EnableMouse(false)
+    f.icon=button.icon
+    f.shine=K.art(f,0,0,ICON_SIZE,ICON_SIZE,ICON,"ARTWORK")
+    f.shine:ClearAllPoints()
+    f.shine:SetAllPoints(button.icon)
+    f.shine:SetVertexColor(1,.89,.67)
+    f.shine:SetBlendMode("ADD")
+    f.rim=K.art(f,0,0,ICON_SIZE+4,ICON_SIZE+4,"UI/Selection","OVERLAY")
+    f.rim:ClearAllPoints()
+    f.rim:SetPoint("CENTER",f,"CENTER",0,0)
+    f.rim:SetVertexColor(1,.87,.54)
+    f:SetScript("OnUpdate",animateHover)
+    return f
+end
+
+local function stopHover(button)
+    button.hoverPulse:Hide()
+    button.icon:SetSize(ICON_SIZE,ICON_SIZE)
+    button.icon:SetAlpha(.94)
 end
 
 -- Bindings.xml and Blizzard's AddOn Compartment resolve these names globally.
@@ -144,8 +185,11 @@ local function installButton(state,map)
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button.icon=K.art(button,0,0,ICON_SIZE,ICON_SIZE,ICON)
+    button.icon:ClearAllPoints()
+    button.icon:SetPoint("CENTER",button,"CENTER",0,0)
     button.icon:SetAlpha(.94)
     button.pulse=makePulse(button)
+    button.hoverPulse=makeHover(button)
 
     local function track()
         -- GetCenter uses minimap units, but the cursor uses physical pixels.
@@ -163,6 +207,7 @@ local function installButton(state,map)
     button:SetScript("OnMouseDown",function(b) b.dragged=nil end)
     button:SetScript("OnDragStart",function(b)
         b.dragged=true
+        stopHover(b)
         leave(b)
         track()
         b:SetScript("OnUpdate",track)
@@ -177,11 +222,17 @@ local function installButton(state,map)
         LockIn_Compartment(nil,key)
     end)
     button:SetScript("OnEnter",function(b)
+        if b:GetScript("OnUpdate") then return end
         b.icon:SetAlpha(1)
-        if not b:GetScript("OnUpdate") then tooltip(b,true) end
+        local f=b.hoverPulse
+        f.started=GetTime()
+        animateHover(f)
+        f:Show()
+        tooltip(b,true)
     end)
-    button:SetScript("OnLeave",function(b) b.icon:SetAlpha(.94) leave(b) end)
+    button:SetScript("OnLeave",function(b) stopHover(b) leave(b) end)
     button:SetScript("OnHide",function(b)
+        stopHover(b)
         b:SetScript("OnUpdate",nil)
         b.dragged=nil
         leave(b)
@@ -223,7 +274,7 @@ local function makePanel(state,standalone)
         body:ClearAllPoints()
         body:SetPoint("TOP",panel,"TOP",0,0)
     end
-    panel.headerIcon=K.art(body,22,13,ICON_SIZE,ICON_SIZE,ICON)
+    panel.headerIcon=K.art(body,22,13,34,34,ICON)
     K.font(body,66,9,375,42,TITLE,24,"f0e8d7","LEFT","title")
     local function rule(y) UI.rect(body,23,y,PANEL_W-46,1,K.color("2c2f33")) end
     rule(59)

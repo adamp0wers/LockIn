@@ -169,7 +169,7 @@ return function(World,test,eq)
         eq(#l.widgets,widgets)
         eq(l.app:storedBody(),body)
         eq(#calls,0)
-        eq(#w.messages,0)
+        eq(#w:withoutDiscovery(),0)
     end)
 
     test("Done and Escape return to the same live session with the active map and selection intact",function()

@@ -1,4 +1,4 @@
-# <img src="dist/LockIn-400.png" width="40" height="40" alt=""> Lock In! 1.0.1
+# <img src="dist/LockIn-400.png" width="40" height="40" alt=""> Lock In! 1.0.2
 
 Before a pull, the raid leader can share a Hyjal Summit map, show assignments and check who has the map open and who answered Ready. Each participant needs the addon.
 
@@ -6,13 +6,13 @@ Before a pull, the raid leader can share a Hyjal Summit map, show assignments an
 
 ## Install
 
-[Download Lock In! on CurseForge](https://www.curseforge.com/wow/addons/lock-in/files) · [Changes in 1.0.1](docs/curseforge/CHANGELOG.md)
+[Download Lock In! on CurseForge](https://www.curseforge.com/wow/addons/lock-in/files) · [Changes in 1.0.2](docs/curseforge/CHANGELOG.md)
 
 1. Close WoW. If you used **Encounter Coordinator**, follow the upgrade steps below before logging in.
-2. Extract `LockIn-1.0.1-Forever.zip` into your Forever client's `Interface\AddOns` directory. From a source checkout, copy just the [LockIn folder](LockIn). The file path should end in `_forever_\Interface\AddOns\LockIn\LockIn.toc`. See [Forever’s install guide](https://foreverbase.org/en/addons/install/).
+2. Extract `LockIn-1.0.2-Forever.zip` into your Forever client's `Interface\AddOns` directory. From a source checkout, copy just the [LockIn folder](LockIn). The file path should end in `_forever_\Interface\AddOns\LockIn\LockIn.toc`. See [Forever’s install guide](https://foreverbase.org/en/addons/install/).
 3. Enable **Lock In!** at character selection. Click the minimap button or enter `/lockin` to open the board. The commands `/ec` and `/ecoord` still work.
 
-Use **1.0.1 on every client** for marker sizes, danger paint and rapid pings. This build targets Forever 1.60.1 (interface 16001). Older 0.5.x and 1.0.0 clients can join, but they miss newer details and can lose them when saving a plan.
+Use **1.0.2 on every client** to browse the leader’s saved layouts before a briefing. Players on 1.0.1 can still join live sessions. Older 0.5.x and 1.0.0 clients can lose marker sizes and danger paint when saving a plan. This build targets Forever 1.60.1 (interface 16001).
 
 ### Upgrading from Encounter Coordinator
 
@@ -21,7 +21,7 @@ With WoW closed, move the old `EncounterCoordinator` folder out of `Interface\Ad
 ### Minimap and type
 
 - Left-click to toggle the board. Drag to move the button around the minimap. Right-click for Settings, or use **••• → Settings** or `/lockin settings`.
-- A gold pulse around the minimap button means your leader is sharing a map while your board is closed, or you missed the associated ready check. Click to return to the map. Opening it leaves your ready-check answer unchanged. An explicit **Not ready** counts as an answer.
+- Hover over the minimap icon to make it pulse and flash. An expanding gold ring that continues after you move away means your leader is sharing a map while your board is closed, or you missed the associated ready check. Click to return to the map. Opening it leaves your ready-check answer unchanged. An explicit **Not ready** counts as an answer.
 - The minimap and AddOns list use the same red, black and white Lock In! icon. **Reset minimap button** restores its position and visibility.
 - The browser uses Segoe UI where installed. The distributable addon uses the localized game font until a licensed local font is enabled. The ZIP contains no Microsoft font. To use Segoe UI on your own Windows installation, close WoW and use the [local setup script](tools/Use-SegoeUI.ps1) with the installed folder. Replace the example path as needed. The script supports `-WhatIf` and a different licensed `-FontPath`. Keep any local font private. See [Microsoft’s font FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq).
 
@@ -42,6 +42,22 @@ Click the boss name to open Gallery. List puts each encounter on one line. Spotl
 - Progress comes from this character’s in-game instance information. Only identified kills get a line. Unavailable records stay unmarked. If only some encounters are known the count omits the total. The addon keeps progress out of the saved plans.
 - Search, hover and changes of view stay local. Opening a different encounter affects a live presentation when you are an editor. Other members can inspect privately and choose **Return to live**.
 
+## Browse saved maps before a briefing
+
+Join a raid and open **/lockin**. Choose any boss or phase. The green **Leader** button means you’re looking at a layout saved by the current raid leader. Hover to see their name or click to request an update. **Syncing** means a transfer is in progress. **Starter** shows the original positions when there is no saved layout or the leader has no compatible addon. Both players need a build with saved map sharing.
+
+The leader uses **Save layout** on each phase they want to share. This also chooses the encounter’s layout when it has two variants. New phases, renamed titles and edits stay in the working draft until saved. Deleting a saved phase removes it from the shared list. Undo restores it.
+
+Members browse independently. Their own drafts stay on their characters. The addon keeps the received maps in memory until the leader changes or the player leaves. Receiving maps does not open the window, start a ready check or count as viewing a live briefing. Assistants can switch between **Open my drafts** and **Browse leader maps** under **•••**.
+
+### Transfer an entire setup
+
+1. On the author's character, open **••• → Export raid setup**. Press **Ctrl+C** to copy the selected code. A nonleader sees **Export my setup** for their own book. Keep the whole `LOCKIN1-` code in one plain text file.
+2. On the receiving character, finish any live session. Open **••• → Import raid setup**, paste with **Ctrl+V**, then choose **Review**. Check the boss, layout, phase and warning counts before choosing **Import**.
+3. **••• → Restore previous setup** switches back to the last setup. Restoring also keeps a copy of the setup you replaced.
+
+The code includes all 13 encounters and 15 layouts, phase names and order, working drafts, saved checkpoints, markers, player assignments, labels, sizes, arrows, danger paint and custom raid warnings. It can contain player names and unfinished work. Share it with people you trust. Private notes, custom scratch boards, window settings, ready checks and chat history stay out of the code.
+
 ## Run a briefing
 
 1. Click the boss name, or use the adjacent arrows to move between encounters. A new plan starts with one **Phase 1**. Select **+ Phase** to add a named layout or use **Copy to next phase** to begin with the current placements.
@@ -51,7 +67,7 @@ Click the boss name to open Gallery. List puts each encounter on one line. Spotl
 5. The raid leader and any current raid assistants can edit at the same time. Markers move and arrows grow as you draw. The group follows changes to the boss or phase. A change to the same object can conflict. If the addon asks you to retry, use the updated shared board. Members can inspect other maps privately and use **Return to live** to follow the presentation.
 6. **Stop live** or close the leader’s window to end sharing. Members retain the last complete plan. They can use **Return** while following the presentation or **Last plan** afterward.
 
-The leader starts and ends sharing. The leader’s current plan is the shared copy. An assistant’s own working draft returns when the session ends or the assistant loses edit rights. A member without assist can still open the complete roster.
+**Start live** presents the leader’s current working plan, including edits made since the last save. An assistant’s own working draft returns when the session ends or the assistant loses edit rights. A member without assist can still open the complete roster.
 
 ### Find a drop in Briefing
 
@@ -63,7 +79,7 @@ Hover over a row for the game's item tooltip and the recorded count below the ta
 
 ### Pings, audience reactions and leadership
 
-While presenting live, select **Ping map** once and click as many spots as you like. Each click creates its own gold ring that pulses and fades over three seconds. Right-click the map, press Escape, click **Ping map** again or choose another tool to finish. You can also **Alt-click** repeatedly without switching tools.
+**Ping map** stays between **Danger** and **Tank** on the editing toolbar. It’s gray until you’re presenting live. Select it once and click as many spots as you like. Each click creates its own gold ring that pulses and fades over three seconds. Right-click the map, press Escape, click **Ping map** again or choose another tool to finish. You can also **Alt-click** repeatedly without switching tools.
 
 Pings appear immediately for the leader. Lock In! groups fast clicks for viewers on the same encounter and phase. Board changes take priority on a busy connection, so older pings may expire before being shared. Pings leave markers, undo history and saved layouts untouched.
 
@@ -85,10 +101,10 @@ If the game never confirms a check, or 60 seconds pass after it finishes, the ba
 ### Phases and saved layouts
 
 - Start with **Phase 1**. Click the selected phase to rename it. **+ Phase** creates a new page with the opening actor positions. Use up to eight unique phase names of up to 20 characters each. Hover a numbered button to read its full name. **••• → Delete phase** removes the selected phase after confirmation. The last phase cannot be removed.
-- **Save layout** (disk) stores a personal checkpoint for this encounter and phase. Your working plan continues to autosave separately. **Load layout** (folder) restores the checkpoint on the selected phase. Your checkpoint follows a rename. Loading changes the live map if you are editing it.
+- **Save layout** (disk) stores a checkpoint for this encounter and phase. If you lead a raid, members receive this saved phase automatically. Your working plan continues to autosave separately. **Load layout** (folder) restores the checkpoint on the selected phase. Your checkpoint follows a rename. Loading changes the live map if you are editing it.
 - **Copy to next phase** (page with arrow) duplicates the current markers, names, labels, sizes, danger paint and arrows. It selects the next phase and adds one when needed. It asks before replacing an existing phase. **Undo** reverses that change. The next phase’s saved checkpoint is preserved.
 - In **Briefing → Quick calls**, choose **Draft /rw** beside any call or the encounter's raid warning. WoW opens the command in chat. Review it and press Enter to send, or Escape to cancel. If you already have a draft, finish or cancel it first.
-- Beside **Raid warning**, **Edit** changes the warning for this character. Save a blank field to restore the default. **Copy** selects the complete command for Ctrl+C. Warning edits and private notes stay local.
+- Beside **Raid warning**, **Edit** changes the warning for this character. Save a blank field to restore the default. **Copy** selects the complete command for Ctrl+C. A manual setup export includes custom warnings. Automatic map sharing excludes them. Private notes always stay local.
 
 ### Copy a map to Discord
 
@@ -173,6 +189,8 @@ Append `#boss=5`, `#boss=11`, `#handoff` or `#roster` to the local preview URL t
 
 The local tests cover Lua 5.1, simulated group messaging and the browser. Actual game rendering, audio, server delivery and coordinate access require a Forever client.
 
+Before starting live, save a marked phase on the leader. Move a marker again without saving. Join with a second client and check that it sees only the saved placement while browsing other bosses. Click Save layout again and check that the member’s view updates. Try the same flow in the browser preview with `#setup` appended to the URL.
+
 1. Form a raid on matching versions. Give one player assist and leave another as a member. Verify **Check versions** and one native prompt per recipient from **Start live**. Pin the roster on all three clients. Compare a decline, an unanswered check and a closed map.
 2. Have the leader drag a tank while the assistant draws a linked arrow. Check a member’s view during and after the gestures. Demote the assistant and check that editing stops. Test right-click erase, Undo, Reset, Clear and recovery after a reload.
 3. With Move selected, double-click a tank, enter a name and verify both clients agree. Switch phases, return and verify the name. Clear it to restore the number. Check the open-map count on each client. End the presentation and confirm that subsequent edits remain private.
@@ -188,6 +206,14 @@ The local tests cover Lua 5.1, simulated group messaging and the browser. Actual
 13. In **Quick calls**, click **Draft /rw** beside a call. Check the text, try a second call with the first draft still open, then cancel with Escape. Repeat with the edited raid warning. No message should be sent.
 
 ## Review loot before packaging
+
+### Update the starting maps from an author’s export
+
+Save the full code to a UTF-8 text file outside the repository. With Python and the Lua 5.1 test dependency `lupa`, run `python tools/raid_defaults.py path/to/setup.txt`. Review each fight, the named assignments, warnings and differences between working phases and saved layouts. Check map labels for personal details before publishing.
+
+Run `python tools/raid_defaults.py path/to/setup.txt --apply` to replace only `LockIn/DefaultSetup.lua`. The template keeps saved phases and custom raid warnings. Layouts with no saved phase use the original starting positions. A fresh character gets the template on first login. Existing characters keep their own books. Test with `python -m unittest discover -s tests -p "test_raid_defaults.py"` and `python tools/build.py --test`. Keep the raw export out of releases.
+
+### Prepare a release
 
 Start each release with the intended version in the TOC and Main.lua. From the repository root, run the Python 3.10+ updater. Only this first step needs Internet access. It reads the [14 Wowhead Forever tables and both guides](docs/hyjal/LOOT.md) using the Python standard library. The game uses a local snapshot.
 

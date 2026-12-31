@@ -49,11 +49,74 @@ local function inject(c,msg,from)
     c:event("CHAT_MSG_ADDON",c.prefix,msg,c.w.mode,c.w.roster[from or 1].full)
 end
 
+local function disabled(win,detail)
+    local b=win.pingButton
+    assert(b:IsVisible() and not b:IsEnabled() and not b.active and not win.pingArmed)
+    assert(b.alpha<.6 and b.motionWhileDisabled)
+    for _,image in ipairs({b.dot,b.ecGlyph}) do
+        eq(image.vertex[1],image.vertex[2])
+        eq(image.vertex[2],image.vertex[3])
+    end
+    if detail then eq(b.tipDetail,detail) end
+    b:invoke("OnClick")
+    assert(not win.pingArmed)
+end
+
+test("Ping stays gray in drafts and retains its toolbar position through start, pause and stop",function()
+    for _,mode in ipairs({"map","generic"}) do
+        local solo=World.new(1,"SOLO")
+        local sw=solo:add(1):cmd(mode)
+        disabled(sw,"Start live to ping the map.")
+        sw.pingButton:invoke("OnEnter")
+        solo:advance(.3)
+        assert(sw.tip:IsVisible())
+        eq(sw.tip.title:GetText(),"Ping map")
+        eq(sw.tip.detail:GetText(),"Start live to ping the map.")
+        sw.pingButton:invoke("OnLeave")
+        eq(#solo.messages,0)
+        local w=World.new(2,"PARTY")
+        local l=w:add(1)
+        w:add(2)
+        local win=l:cmd(mode)
+        local ping=win.pingButton
+        local tools={win.tools.Move,win.tools.Arrow,win.tools.Erase,win.tools.Danger,ping,
+            win.picks[1],win.picks[2],win.picks[3]}
+        local coords={}
+        for i,b in ipairs(tools) do coords[i]={b:box()} end
+        local function fixed()
+            for i,b in ipairs(tools) do
+                assert(b:IsVisible())
+                for j,value in ipairs({b:box()}) do eq(value,coords[i][j],"toolbar shifted") end
+            end
+        end
+        disabled(win)
+        l:cmd("live")
+        w:advance(.5)
+        fixed()
+        assert(ping:IsEnabled() and ping.alpha==1 and ping.dot.vertex[1]>ping.dot.vertex[3])
+        ping:click()
+        assert(win.pingArmed)
+        w:lock(true)
+        fixed()
+        disabled(win)
+        w:lock(false)
+        w:advance(.5)
+        assert(ping:IsEnabled() and not win.pingArmed)
+        ping:click()
+        l:cmd("stop")
+        w:advance(.4)
+        fixed()
+        disabled(win)
+        eq(#pings(w),0)
+    end
+end)
+
 test("one leader ping lands at the same position at all scales, pulses and disappears in three seconds",function()
     local w,l,a,v=live()
     local win=l.app.window
     assert(win.pingButton:IsVisible() and win.pingButton:IsEnabled())
-    assert(not a.app.window.pingButton:IsVisible() and not v.app.window.pingButton:IsVisible())
+    disabled(a.app.window,"Only the presenter can ping.")
+    assert(not v.app.window.pingButton:IsVisible())
     local body,rev,history,last=l.app:storedBody(),l.app.net.out.rev,#l.app.past,l.app.net.lastSend
     win.pingButton:click()
     assert(win.pingArmed and win.pingButton.active and not win.tools.Move.active)
@@ -356,7 +419,8 @@ test("a busy connection drops the ping before delaying an edit, with no replay a
     assert(shown(v))
     l:cmd("stop")
     w:advance(.3)
-    assert(not shown(v) and not shown(l) and not win.pingButton:IsVisible())
+    assert(not shown(v) and not shown(l))
+    disabled(win)
     assert(not l.EC.Reactions.ping(l.app,20,30))
     eq(#pings(w),1)
 end)
@@ -369,7 +433,8 @@ test("handing over leadership clears the old ring and moves the ping control to 
     w.leader=2
     w:notify("GROUP_ROSTER_UPDATE")
     w:advance(1.5)
-    assert(not shown(v) and not l.app.window.pingButton:IsVisible() and a.app.window.pingButton:IsVisible())
+    assert(not shown(v) and not l.app.window.pingButton:IsEnabled())
+    assert(a.app.window.pingButton:IsVisible() and a.app.window.pingButton:IsEnabled())
     inject(v,pings(w)[1].data,1)
     assert(not shown(v))
     tap(a,267,210,"LeftButton",true)
