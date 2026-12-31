@@ -24,6 +24,7 @@ for id,kind in ipairs(enemyKind) do enemySlot[kind]=id end
 -- Earlier readers validate every dictionary label but only display referenced
 -- entries. Keep captions in a separate trailing section of that dictionary.
 local aliasPrefix="[ECN]"
+local scalePrefix,paintPrefix="[ECS]","[ECD]"
 
 local function pair(n)
     return chars[math.floor(n/64)] .. chars[n%64]
@@ -40,6 +41,65 @@ end
 
 local function readPoint(s,i)
     return value(s,i), value(s,i+2)
+end
+
+-- An ordinary single click uses the original Pg payload. A burst fits
+-- up to 36 points beneath the longest session header. Each fifth symbol
+-- is the age in 25 ms increments so queued rings still fade in order.
+W.PING_BATCH,W.PING_TTL=36,1.5
+function W.packPings(points,now)
+    local n=math.min(#points,W.PING_BATCH)
+    if n==1 and now-points[1].at<.1 then
+        return points[1].x..":"..points[1].y,1
+    end
+    local out={"~"}
+    for i=1,n do
+        local p=points[i]
+        local age=B.clamp(math.floor((now-p.at)*40+.5),0,W.PING_TTL*40)
+        out[i+1]=point(p.x,p.y)..chars[age]
+    end
+    return table.concat(out),n
+end
+
+function W.readPings(data)
+    if type(data)~="string" then return end
+    if data:sub(1,1)~="~" then
+        local x,y=data:match("^(%d%d?%d?):(%d%d?%d?)$")
+        if x and tonumber(x)<=B.W and tonumber(y)<=B.H then return {{x=tonumber(x),y=tonumber(y)}} end
+        return
+    end
+    if #data<6 or #data>1+5*W.PING_BATCH or (#data-1)%5~=0 then return end
+    local points,last={},W.PING_TTL*40
+    for i=2,#data,5 do
+        local x,y=readPoint(data,i)
+        local age=numbers[data:sub(i+4,i+4)]
+        if not x or not y or not age or x>B.W or y>B.H or age>last then return end
+        points[#points+1]={x=x,y=y,age=age/40}
+        last=age
+    end
+    return points
+end
+
+local function strokeData(points)
+    local records={}
+    for i=1,#points,2 do
+        local n=points[i]/2*(B.H/2+1)+points[i+1]/2
+        records[#records+1]=chars[math.floor(n/4096)]..pair(n%4096)
+    end
+    return table.concat(records)
+end
+
+local function readStroke(data,points)
+    if #data<3 or #data%3~=0 or #points+#data/3*2>B.MAX_POINTS*2 then return end
+    for i=1,#data,3 do
+        local hi,lo=numbers[data:sub(i,i)],value(data,i+1)
+        if not hi or not lo then return end
+        local n=hi*4096+lo
+        if n>=(B.W/2+1)*(B.H/2+1) then return end
+        points[#points+1]=math.floor(n/(B.H/2+1))*2
+        points[#points+1]=n%(B.H/2+1)*2
+    end
+    return points
 end
 
 -- Pack literal text bytes into the same 64 printable symbols as coordinates.
@@ -149,6 +209,34 @@ local function array(t,count)
     return true
 end
 
+-- Non-referenced, valid dictionary labels keep the ordinary token stream
+-- readable on 1.0 clients. Their alias reader expects [ECN] entries last.
+local function writeDetails(out,page,pageID)
+    local scales={}
+    for i,t in ipairs(page.tokens) do
+        local icon,text=t.iconScale or 100,t.textScale or 100
+        if icon~=100 or text~=100 then
+            scales[#scales+1]=chars[i]..chars[icon/B.SCALE_STEP]..chars[text/B.SCALE_STEP]
+        end
+    end
+    local function emit(prefix,data)
+        for at=1,#data,24 do
+            local tag=prefix..chars[pageID]..(at==1 and "+" or "-")
+            out[#out+1]="~"..packText(tag..data:sub(at,at+23))
+        end
+    end
+    emit(scalePrefix,table.concat(scales))
+    if page.danger~=nil then
+        local strokes=page.danger
+        if type(strokes)~="table" or #strokes==0 or #strokes>B.MAX_STROKES or not array(strokes,#strokes) then return false end
+        for _,points in ipairs(strokes) do
+            if not B.validStroke(points) or not array(points,#points) then return false end
+            emit(paintPrefix,strokeData(points))
+        end
+    end
+    return true
+end
+
 local function acceptPhase(seen,id,name)
     if not W.validPhaseID(id) or not B.validAlias(name) then return false end
     local key=name:lower()
@@ -233,17 +321,18 @@ local function encode(plan,compact)
     local slots=math.max(B.PHASES,count or 0)
     if count and not array(plan.pages,slots) then return end
     local parts, index, names = { header }, {}, {}
-    local aliases
+    local aliases,details=nil,{}
     local multi=(B.enemyCount(plan.boss) or 0)>1
     for i = 1,slots do
         local page = plan.pages[i]
         if type(page)~="table" or not B.rooms[page.room] or type(page.tokens)~="table"
             or type(page.arrows)~="table" or #page.tokens>B.MAX_TOKENS or #page.arrows>B.MAX_ARROWS then return end
-        if count and i>count and (page.room~=1 or #page.tokens>0 or #page.arrows>0) then return end
+        if count and i>count and (page.room~=1 or #page.tokens>0 or #page.arrows>0 or page.danger) then return end
         -- A copy or baseline inherits its destination's phase identity.
         page.boss,page.phase=plan.boss,plan.boss and i
         page.custom=count and true or nil
         if not B.prepareTokens(page,plan.boss) then return end
+        if not writeDetails(details,page,i) then return end
         local records = { chars[page.room] }
         for id,t in ipairs(page.tokens) do
             local kind=multi and enemyKind[t.enemy] or t.kind
@@ -276,6 +365,8 @@ local function encode(plan,compact)
         end
         parts[i+1] = table.concat(records)
     end
+    if #names+#details>slots*B.MAX_TOKENS then return end
+    for _,key in ipairs(details) do names[#names+1]=key end
     if aliases then
         if #names+#aliases>slots*B.MAX_TOKENS then return end
         -- A real label can contain exactly the same text. Never deduplicate
@@ -310,6 +401,42 @@ local function readAliases(plan,names)
         elseif started then
             return false
         end
+    end
+    return true
+end
+
+local function readDetails(plan,names)
+    local previous,previousSize
+    for _,entry in ipairs(names) do
+        local raw=not entry.used and entry.text
+        local prefix=raw and raw:sub(1,5)
+        if prefix==scalePrefix or prefix==paintPrefix then
+            local pageID=numbers[raw:sub(6,6)]
+            local page=plan.pages[pageID]
+            local flag,data=raw:sub(7,7),raw:sub(8)
+            if not page or (plan.phaseNames and not plan.phaseNames[pageID]) or #data<3 or #data>24 or #data%3~=0
+                or (flag~="+" and (flag~="-" or previous~=raw:sub(1,6) or previousSize~=24)) then return false end
+            if prefix==scalePrefix then
+                for i=1,#data,3 do
+                    local t=page.tokens[numbers[data:sub(i,i)]]
+                    local a,b=numbers[data:sub(i+1,i+1)],numbers[data:sub(i+2,i+2)]
+                    if not t or t.iconScale or t.textScale or not a or not b then return false end
+                    a,b=a*B.SCALE_STEP,b*B.SCALE_STEP
+                    if a==100 and b==100 then return false end
+                    t.iconScale,t.textScale=a~=100 and a or nil,b~=100 and b or nil
+                    if not B.validSizes(t,plan.boss) then return false end
+                end
+            else
+                page.danger=page.danger or {}
+                local strokes=page.danger
+                if flag=="+" then
+                    if #strokes>=B.MAX_STROKES then return false end
+                    strokes[#strokes+1]={}
+                end
+                if not strokes[#strokes] or not readStroke(data,strokes[#strokes]) then return false end
+            end
+            previous,previousSize=raw:sub(1,6),#data
+        else previous=nil end
     end
     return true
 end
@@ -403,7 +530,7 @@ local function decode(s,live)
         end
         if not B.prepareTokens(page,nil,originalRoles) then return end
     end
-    if not readAliases(plan,names) then return end
+    if not readAliases(plan,names) or not readDetails(plan,names) then return end
     return plan,compact and table.concat(fields,";")
 end
 
@@ -448,7 +575,14 @@ local function readGroup(s,v)
 end
 
 -- While the mouse is down, only the unfinished edit crosses the wire.
+local parts={icon="i",text="t",both="b",i="icon",t="text",b="both"}
 function W.preview(v,boss)
+    if v.op=="D" and B.validStroke(v.stroke) then return "D"..strokeData(v.stroke) end
+    if v.op=="S" and B.validResize(v) then
+        local ids={}
+        for i=1,B.MAX_TOKENS do if v.tokens[i] then ids[#ids+1]=chars[i] end end
+        return "S"..parts[v.part]..chars[16+v.delta/B.SCALE_STEP]..table.concat(ids)
+    end
     if v.op=="G" and B.validGroup(v) then return "G"..point(v.dx+B.W,v.dy+B.H)..groupMask(v) end
     if v.op == "M" then return "M" .. chars[v.id] .. point(v.x,v.y) end
     if v.op == "A" then return "A" .. arrow(v) .. (v.id and chars[v.id] or "") end
@@ -464,7 +598,7 @@ function W.preview(v,boss)
                 end
             end
         end
-        if not B.validToken(v,boss) then return end
+        if v.iconScale or v.textScale or not B.validToken(v,boss) then return end
         return "N" .. (enemyKind[v.enemy] or v.kind) .. point(v.x,v.y) ..
             (v.kind=="p" and player(v) or v.kind=="l" and packText(v.text) or
              v.kind=="s" and chars[v.spell] or "")
@@ -474,7 +608,18 @@ end
 function W.readPreview(s, page)
     if type(s)~="string" or #s>W.CHUNK then return end
     local v = { op=s:sub(1,1) }
-    if v.op=="G" then
+    if v.op=="D" then
+        v.stroke=readStroke(s:sub(2),{})
+    elseif v.op=="S" and #s>=4 and #s<=B.MAX_TOKENS+3 then
+        local diff=numbers[s:sub(3,3)]
+        if not diff then return end
+        v.part,v.delta,v.tokens=parts[s:sub(2,2)],(diff-16)*B.SCALE_STEP,{}
+        for i=4,#s do
+            local id=numbers[s:sub(i,i)]
+            if not id or v.tokens[id] then return end
+            v.tokens[id]=true
+        end
+    elseif v.op=="G" then
         if not readGroup(s,v) then return end
     elseif v.op == "M" and #s == 6 then
         v.id = numbers[s:sub(2,2)]

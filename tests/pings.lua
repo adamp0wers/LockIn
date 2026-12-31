@@ -24,17 +24,25 @@ local function pings(w)
     end
     return items
 end
-local function shown(c)
+local function shown(c,slot)
     local e=c.app.window and c.app.window.emotes
-    return e and e.ping and e.ping:IsVisible() and e.ping
+    local p=e and e.pings[slot or e.pingSlot]
+    return p and p:IsVisible() and p
 end
-local function spot(c,x,y)
-    local p=assert(shown(c),"missing ping on client "..c.id)
+local function count(c)
+    local e=c.app.window.emotes
+    local n=0
+    for _,p in ipairs(e.pings) do if p:IsVisible() then n=n+1 end end
+    eq(e.pingCount,n)
+    return n
+end
+local function spot(c,x,y,slot)
+    local p=assert(shown(c,slot),"missing ping on client "..c.id)
     local left,top,width,height=c.app.window.canvas.surface:box()
-    local px,py,pw,ph=p.pin:box()
+    local px,py,pw,ph=p:box()
     assert(math.abs((px+pw/2-left)*720/width-x)<.01,"wrong x")
     assert(math.abs((py+ph/2-top)*400/height-y)<.01,"wrong y")
-    assert(p.mouse==false and p.pin.mouse==false)
+    assert(p.mouse==false and c.app.window.emotes.pingLayer.mouse==false)
     return p
 end
 local function inject(c,msg,from)
@@ -50,7 +58,9 @@ test("one leader ping lands at the same position at all scales, pulses and disap
     win.pingButton:click()
     assert(win.pingArmed and win.pingButton.active and not win.tools.Move.active)
     tap(l,126.8,199.1)
-    assert(not win.pingArmed and win.tools.Move.active and not win.gesture)
+    assert(win.pingArmed and win.pingButton.active and not win.tools.Move.active and not win.gesture)
+    spot(l,127,199)
+    assert(not shown(v))
     w:advance(.25)
     eq(#pings(w),1)
     eq(pings(w)[1].from,1)
@@ -70,6 +80,8 @@ test("one leader ping lands at the same position at all scales, pulses and disap
     w:advance(.32)
     assert(not shown(l) and not shown(a) and not shown(v))
     eq(#pings(w),1)
+    assert(win.pingArmed and l.EC.Selection.escape(win))
+    assert(not win.pingArmed and win.tools.Move.active)
 end)
 
 test("ping over a placed boss does not erase it and right click or Escape cancels the tool",function()
@@ -94,13 +106,15 @@ test("ping over a placed boss does not erase it and right click or Escape cancel
     tap(l,x,y,"LeftButton",true)
     w:advance(.3)
     local p=spot(v,x,y)
+    for _,c in ipairs({l,a,v}) do eq(count(c),2) end
     eq(#pings(w),1)
     eq(l.app:storedBody(),before)
     assert(win.tools.Erase.active)
     w:advance(.8)
     tap(l,712,5,"LeftButton",true)
     w:advance(.3)
-    eq(spot(v,712,5),p)
+    assert(spot(v,712,5)~=p and p:IsVisible())
+    eq(count(v),3)
     eq(#pings(w),2)
     assert(not l.EC.Reactions.ping(l.app,-1,0))
     assert(not a.EC.Reactions.ping(a.app,50,60) and not v.EC.Reactions.ping(v.app,50,60))
@@ -154,13 +168,167 @@ test("pings verify the live leader, session, timestamp, phase, bounds and sequen
     inject(v,valid)
     inject(v,prefix..phase..":15:25:40")
     eq(p.start,first)
+    eq(count(v),2)
+    assert(spot(v,25,40)~=p)
     w:advance(1.1)
     inject(v,prefix..phase..":13:25:40")
+    eq(count(v),2)
     eq(p.start,first)
-    w:advance(1.9)
+    w:advance(2.05)
     assert(not shown(v))
     inject(v,prefix..phase..":16:25:40")
     assert(not shown(v))
+end)
+
+test("one Ping selection places a chain and delayed clicks still expire independently",function()
+    local w,l,a,v=live()
+    local win,n=l.app.window,l.app.net
+    local before,rev,undo=l.app:storedBody(),n.out.rev,#l.app.past
+    win.tools.Danger:click()
+    win.pingButton:click()
+    n.after=w.now+.74
+    tap(l,110,100)
+    w:advance(.30)
+    tap(l,310,120)
+    w:advance(.30)
+    tap(l,450,300)
+    tap(l,500,300)
+    eq(count(l),4)
+    eq(count(v),0)
+    assert(win.pingArmed and not win.pingHint and not win.gesture)
+    tap(l,310,120,"RightButton")
+    assert(not win.pingArmed and win.tools.Danger.active)
+    w:advance(.5)
+    local sent=pings(w)
+    eq(#sent,1)
+    assert(sent[1].data:find("~",1,true))
+    for _,c in ipairs({l,a,v}) do
+        eq(count(c),4)
+        local p1=spot(c,110,100,1)
+        local p2=spot(c,310,120,2)
+        local p3=spot(c,450,300,3)
+        spot(c,500,300,4)
+        assert(p1~=p2 and p2~=p3 and p3.start-p1.start>.55)
+    end
+    inject(v,sent[1].data)
+    eq(count(v),4)
+    w:advance(2.08)
+    for _,c in ipairs({l,a,v}) do
+        eq(count(c),3)
+        assert(not shown(c,1) and shown(c,2).alpha<shown(c,3).alpha)
+    end
+    w:advance(.30)
+    for _,c in ipairs({l,a,v}) do eq(count(c),2) end
+    w:advance(.35)
+    for _,c in ipairs({l,a,v}) do eq(count(c),0) end
+    eq(l.app:storedBody(),before)
+    eq(n.out.rev,rev)
+    eq(#l.app.past,undo)
+    win.pingButton:click()
+    tap(l,145,45)
+    win.tools.Move:click()
+    assert(not win.pingArmed and win.tools.Move.active and shown(l))
+end)
+
+test("continuous quick pings share packets and arrive in order without using edit credit",function()
+    local w,l,a,v=live()
+    local seen={}
+    local emit=v.EC.Emotes.ping
+    v.EC.Emotes.ping=function(win,x,y,age)
+        seen[#seen+1]={x,y}
+        return emit(win,x,y,age)
+    end
+    local win=l.app.window
+    win.pingButton:click()
+    for i=1,144 do
+        tap(l,70+3*i,60+i)
+        w:advance(.075)
+        assert(win.pingArmed)
+    end
+    w:advance(1.2)
+    eq(#seen,144)
+    for i,p in ipairs(seen) do eq(p[1],70+3*i) eq(p[2],60+i) end
+    local messages=pings(w)
+    assert(#messages<24)
+    for _,m in ipairs(messages) do assert(#m.data<=l.EC.Wire.PACKET) end
+    eq(l.app.net.throttleCount,0)
+    assert(not w.overBudget)
+    w:advance(2.2)
+    for _,c in ipairs({l,a,v}) do eq(count(c),0) end
+end)
+
+test("oversized bursts keep bounded recyclable graphics and use only valid packets",function()
+    local w,l,a,v=live()
+    local win=l.app.window
+    win.pingButton:click()
+    for i=1,105 do tap(l,350+i,190) end
+    eq(count(l),64)
+    assert(#l.app.reactions.pending<=l.EC.Wire.PING_BATCH*2)
+    w:advance(1.25)
+    for _,c in ipairs({l,a,v}) do eq(count(c),64) spot(c,455,190) end
+    eq(#pings(w),2)
+    w:advance(2.15)
+    local first=win.emotes.pings[1]
+    tap(l,12,310)
+    eq(shown(l),first)
+    eq(count(l),1)
+    eq(#win.emotes.pings,64)
+end)
+
+test("invalid batches are rejected as a whole and cannot consume a valid serial",function()
+    local w,l,a,v=live()
+    local r,W=v.app.net.remote,l.EC.Wire
+    local header="Pg"..r.sid..":"..v.env.GetServerTime()..":2:"..r.plan.phaseIds[1]..":100:"
+    local data=W.packPings({{x=0,y=0,at=1},{x=720,y=400,at=1.25}},1.5)
+    for _,bad in ipairs({"~","~0000",data.."!",data.."0000_",data.."__000",data.."00__0",
+        data.."00!00",data.."0000W","~"..string.rep("00000",W.PING_BATCH+1)}) do
+        inject(v,header..bad)
+        eq(count(v),0)
+    end
+    inject(v,header..data,2)
+    eq(count(v),0)
+    inject(v,header..data)
+    eq(count(v),2)
+    spot(v,0,0,1)
+    spot(v,720,400,2)
+    local maxHeader="Pg11111111111:11111111111:99:2147483647:1111111111111:"
+    assert(#maxHeader+1+5*W.PING_BATCH<=W.PACKET)
+end)
+
+test("expired or failed bursts stay local and do not block the next click or edit",function()
+    local w,l,a,v=live()
+    local win,n=l.app.window,l.app.net
+    win.pingButton:click()
+    n.after=w.now+1.7
+    tap(l,90,100)
+    tap(l,100,90)
+    w:advance(1.8)
+    eq(count(l),2)
+    eq(count(v),0)
+    eq(l.app.reactions.pending,nil)
+    local last=n.lastSend
+    w.forced="error"
+    tap(l,212,290)
+    tap(l,213,290)
+    w:advance(.1)
+    eq(count(l),4)
+    eq(#pings(w),0)
+    eq(l.app.reactions.pending,nil)
+    eq(n.lastSend,last)
+    assert(win.pingArmed)
+    tap(l,510,130)
+    w:advance(.2)
+    eq(#pings(w),1)
+    eq(count(v),1)
+    spot(v,510,130)
+    local rev=n.out.rev
+    l:drag(220,-55,200,175,.3,win.adds)
+    w:advance(.55)
+    eq(n.out.rev,rev+1)
+    eq(v.app.net.remote.plan.pages[1].tokens[2].kind,"a")
+    eq(v:body(),l.app:storedBody())
+    eq(#pings(w),1)
+    assert(not win.pingArmed)
 end)
 
 test("a busy connection drops the ping before delaying an edit, with no replay after pause or stop",function()

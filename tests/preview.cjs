@@ -188,8 +188,11 @@ async function verify(browser) {
     await hit("Collapse briefing");
     await checkRim(leader,1096);
     await hit("Briefing");
-    await hit("Notes");
+    const lootTab=await widget("Loot",1),notesTab=await widget("Private notes",1);
+    assert.ok(lootTab.x+lootTab.width<=notesTab.x);
+    await hit("Private notes");
     assert.ok((await visibleText()).includes("Positioning"));
+    assert.ok((await visibleText()).includes("Only you can see these notes."));
     await hit("Abilities");
     const text=await visibleText();
     assert.ok(!text.some(s=>/Drag or tap|Copy to next|Positioning|Custom boards/.test(s)));
@@ -268,9 +271,10 @@ async function verify(browser) {
     assert.ok(!(await widgets()).some(w=>["Copy to next","Custom boards","Zoom in","Zoom out","Next boss"].includes(w.name)));
     assert.ok(!(await widgets()).some(w=>w.name==="Raid guide"));
     await page.keyboard.press("Escape");
-    await hit("Notes");
+    await hit("Private notes");
     await checkRim(leader,1508);
     await hit("Edit notes");
+    assert.ok((await visibleText()).some(t=>t.includes("Only you can see these notes.")));
     await note.fill("Left group\nRight group");
     await hit("Save");
     await hit("Edit notes");

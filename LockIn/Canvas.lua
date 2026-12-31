@@ -44,7 +44,6 @@ local C = {
     ring={.60,.68,.71,.2}, trim={.84,.71,.48,.55},
     tag={.012,.016,.020,.94}, tagRim={.761,.710,.6,.94}, tagInk={1,.965,.843},
     friendlyRim={.22,.79,.65}, friendlyInk={.66,1,.88},
-    addPlate={.145,.082,.118}, addRim={.482,.286,.282},
     arrow={1,.875,.514}, outline={.067,.078,.110}, focus={1,.949,.722},
     glyph={.031,.078,.118}, link={.686,.804,.890},
 }
@@ -140,9 +139,7 @@ function UI.icon(texture,t)
     if t.kind=="b" then
         texture:SetTexture(sprites.."Enemy.tga")
     elseif t.kind=="a" then
-        local color=kind[2]
         texture:SetTexture(sprites.."Adds.tga")
-        texture:SetVertexColor(color[1],color[2],color[3],1)
     elseif kind and kind[4] then
         texture:SetTexture(media.."Marks\\"..kind[4]..".tga")
     elseif not setAtlas(texture,atlas) then
@@ -280,10 +277,11 @@ end
 
 -- Only the rendered caption can be shortened. Preserve the complete UTF-8
 -- name for the edit field, the hover popup and live snapshots.
-local function fitNameplate(font,text,width,automatic)
+local function fitNameplate(font,text,width,automatic,scale)
     font:SetText(text)
     -- Keep boss captions at a consistent size even for long titles.
-    local first,last=automatic and 11 or 12,automatic and 11 or 10
+    local first=math.max(7,math.floor((automatic and 11 or 12)*scale+.5))
+    local last=automatic and first or math.max(7,math.floor(10*scale+.5))
     for size=first,last,-1 do
         font:SetFont(UI.fontFile,size,"")
         if font:GetUnboundedStringWidth()<=width then return false end
@@ -298,14 +296,14 @@ end
 -- Full player names can run into one another even when their class icons
 -- have plenty of space. Share the gap between neighboring nameplates. This
 -- is presentation only, independent of the canonical name in the plan.
-local function playerRoom(page,index,v,x,y)
+local function playerRoom(page,index,v,x,y,scale)
     local left,right=2,B.W-2
     for i=1,#page.tokens+(v and v.op=="N" and v.kind=="p" and 1 or 0) do
         local other=page.tokens[i] or v
         if i~=index and other.kind=="p" then
             local px,py=other.x,other.y
             if v and v.op=="M" and v.id==i then px,py=v.x,v.y end
-            if math.abs(y-py)<16 then
+            if math.abs(y-py)<16*math.max(scale,(other.textScale or 100)/100) then
                 if px<x then left=math.max(left,(px+x)/2+2)
                 elseif px>x then right=math.min(right,(px+x)/2-2) end
             end
@@ -316,15 +314,16 @@ local function playerRoom(page,index,v,x,y)
     local room=right-left
     if left>2 then room=math.min(room,2*(x-left)) end
     if right<B.W-2 then room=math.min(room,2*(right-x)) end
-    return B.clamp(math.floor(room),24,140)
+    return B.clamp(math.floor(room),24,math.ceil(140*scale))
 end
 
-local function playerName(f,name,room)
+local function playerName(f,name,room,scale)
     local text=f.text
-    text:SetFont(UI.fontFile,11,"")
+    local size=math.max(7,math.floor(11*scale+.5))
+    text:SetFont(UI.fontFile,size,"")
     text:SetText(name)
-    if room>=120 and text:GetUnboundedStringWidth()>room-7 then
-        text:SetFont(UI.fontFile,math.max(9,math.floor(11*(room-7)/text:GetUnboundedStringWidth())),"")
+    if room>=120*scale and text:GetUnboundedStringWidth()>room-7 then
+        text:SetFont(UI.fontFile,math.max(7,math.floor(9*scale),math.floor(size*(room-7)/text:GetUnboundedStringWidth())),"")
     end
     f.ecShortName=text:GetUnboundedStringWidth()>room-7
     if f.ecShortName then
@@ -340,12 +339,12 @@ local function playerName(f,name,room)
         text:SetText(compact)
         if text:GetUnboundedStringWidth()>room-7 then
             local prefix,suffix=compact:match("^(.-)([^\128-\191][\128-\191]*[^\128-\191][\128-\191]*)$")
-            if prefix and room>=48 then
+            if prefix and room>=48*scale then
                 repeat
                     prefix=prefix:gsub("[^\128-\191][\128-\191]*$","")
                     text:SetText(prefix.."…"..suffix)
                 until prefix=="" or text:GetUnboundedStringWidth()<=room-7
-            else fitNameplate(text,compact,room-7,true) end
+            else fitNameplate(text,compact,room-7,true,scale) end
         end
     end
     f.captionWidth=math.min(room,math.max(28,math.ceil(text:GetUnboundedStringWidth())+7))
@@ -365,24 +364,6 @@ local function captionAt(f,left,top,width,height)
     f.border:SetSize(width,height)
 end
 
--- A clipped-corner backing keeps the cutout eyes legible on bright terrain.
--- All corners fit inside the same 18-unit hit radius as other units.
-local function addBacking(f,visible)
-    if visible and not f.addBacking then
-        f.addBacking={
-            UI.rect(f,4,10,26,14,C.addRim),
-            UI.rect(f,6,8,22,18,C.addRim),
-            UI.rect(f,8,6,18,22,C.addRim),
-            UI.rect(f,5,11,24,12,C.addPlate,"BACKGROUND",1),
-            UI.rect(f,7,9,20,16,C.addPlate,"BACKGROUND",1),
-            UI.rect(f,9,7,16,20,C.addPlate,"BACKGROUND",1),
-        }
-    end
-    if f.addBacking then
-        for _,piece in ipairs(f.addBacking) do piece:SetShown(visible) end
-    end
-end
-
 -- Use the capitalized words in a guide title. Three letters distinguish
 -- single-word spells with the same opening pair, e.g. Ruination and Rupture.
 local function spellGlyph(title)
@@ -392,11 +373,10 @@ local function spellGlyph(title)
     return initials:sub(1,3)
 end
 
-local function markerImage(f,t,face,size,role,above,color,entry)
-    local artSize=t.kind=="a" and 21 or size
-    f.icon:SetSize(artSize,artSize)
+local function markerImage(f,t,face,size,role,above,color,entry,scale,fontScale)
+    f.icon:SetSize(size,size)
     f.icon:ClearAllPoints()
-    f.icon:SetPoint("CENTER",f,"CENTER",0,role and (above and -2 or 2) or 0)
+    f.icon:SetPoint("CENTER",f,"CENTER",0,role and (above and -2 or 2)*scale or 0)
     local icon
     local spell=t.kind=="s"
     if face or spell then resetIcon(f.icon) end
@@ -407,6 +387,7 @@ local function markerImage(f,t,face,size,role,above,color,entry)
             f.portraitRing=centered(f,"ARTWORK",size,1)
             f.portraitRing:SetTexture(sprites.."PortraitRing.tga")
         end
+        f.portraitRing:SetSize(size,size)
         f.portraitRing:Show()
         icon=true
     else
@@ -422,22 +403,19 @@ local function markerImage(f,t,face,size,role,above,color,entry)
     f.glyph:ClearAllPoints()
     f.glyph:SetShown(not f.ecHasSpellIcon)
     if role then
-        -- The furthest corner is (11,14) from center, within the 18-unit
-        -- hit radius. Mirror vertically when an attached mark sits below.
-        local width=#role>2 and 22 or 18
-        captionAt(f,28-width,above and 3 or 20,width,11)
+        local width=math.ceil((#role>2 and 22 or 18)*fontScale)
         UI.tint(f.border,C.brass)
         UI.tint(f.plate,C.dark)
         f.glyph:SetPoint("CENTER",f.border,"CENTER",0,0)
-        f.glyph:SetSize(width,14)
-        fitText(f.glyph,role,10,width-2)
+        f.glyph:SetSize(width,14*fontScale)
+        fitText(f.glyph,role,math.max(7,math.floor(10*fontScale+.5)),width-2)
         UI.textColor(f.glyph,C.tagInk)
     else
         local glyph=not icon and (B.kinds[t.kind][5] or (t.kind=="p" and "P")) or ""
         if spell and not icon then glyph=spellGlyph(f.ecSpellTitle) end
         f.glyph:SetPoint("CENTER",f,"CENTER",0,0)
-        f.glyph:SetSize(34,34)
-        fitText(f.glyph,glyph,spell and 12 or 14,spell and 19 or 21)
+        f.glyph:SetSize(34*scale,34*scale)
+        fitText(f.glyph,glyph,math.floor((spell and 12 or 14)*scale+.5),(spell and 19 or 21)*scale)
         UI.textColor(f.glyph,color)
     end
 end
@@ -449,6 +427,7 @@ local function marker(self,page,i,t,v)
         self.markers[i]=f
     end
     local x,y=B.tokenPoint(page,i,v)
+    local scale,fontScale=(t.iconScale or 100)/100,(t.textScale or 100)/100
     local role
     if not t.alias then role=B.roleID(page,i,v) end
     local face,bossName,friendly
@@ -479,22 +458,25 @@ local function marker(self,page,i,t,v)
     local pin=B.isMark(t.kind)
     local attached=pin and t.anchor and not (v and v.op=="M" and v.id==i)
     local player=t.kind=="p"
-    local room=player and not nameplate and playerRoom(page,i,v,x,y) or nil
+    local room=player and not nameplate and playerRoom(page,i,v,x,y,fontScale) or nil
     local roster=self.roster
     local personal=player and roster and t.name==roster.me
     local mine=self.highlight and (personal or (roster and roster.channel and t.kind==tostring(roster.subgroup)))
     local selected=self.selection and self.selection.page==self.page and self.selection.tokens[i]
+        or self.sizeFocus and self.sizeFocus.page==self.page and self.sizeFocus.id==i
     local hot=self.hoverTokenID==i and (self.erasing and "EraseSelection" or "Selection")
         or selected and "Selection" or nil
 
     -- Pool by draw order. Only update appearance when this slot changes its
     -- identity or state, keeping a live drag cheap even for a 40-person raid.
     if f.ecKind~=t.kind or f.ecName~=t.name or f.ecClass~=t.class or f.ecText~=t.text or f.ecAlias~=t.alias
+        or f.ecIconScale~=scale or f.ecTextScale~=fontScale
         or f.ecSpell~=t.spell or f.ecSpellBoss~=spellBoss or f.ecPlayerRoom~=room
         or f.ecBossName~=bossName or f.ecFriendly~=friendly or (nameWidth and f.captionWidth~=nameWidth)
         or f.ecFace~=face or f.ecRevision~=revision or f.ecAbove~=above
         or f.ecRole~=role or f.ecMine~=mine or f.ecAttached~=attached or f.ecHot~=hot then
         f.ecKind,f.ecName,f.ecClass,f.ecText=t.kind,t.name,t.class,t.text
+        f.ecIconScale,f.ecTextScale=scale,fontScale
         f.ecPlayerRoom,f.ecShortName=room,false
         f.ecAlias,f.ecAliasClipped=t.alias,false
         f.ecBossName,f.ecBossClipped,f.ecFriendly=bossName,false,friendly
@@ -518,7 +500,7 @@ local function marker(self,page,i,t,v)
         f.halo:SetShown(spell or not not mine)
         if spell or mine then
             local outer=spell and (hot and 28 or 25) or (player and B.sizes.player or B.sizes.group)+3
-            f.halo:SetSize(outer,outer)
+            f.halo:SetSize(outer*scale,outer*scale)
             UI.tint(f.halo,spell and (focus or C.dark) or C.gold)
         end
         f.edge:SetShown(framed)
@@ -526,19 +508,20 @@ local function marker(self,page,i,t,v)
         f.border:SetShown(cap or role~=nil)
         f.plate:SetShown(cap or role~=nil)
         f.text:SetShown(cap)
-        addBacking(f,t.kind=="a")
         if framed then
             local side=spell and B.sizes.spell or player and B.sizes.player or B.sizes.group
-            f.edge:SetSize(side,side)
+            f.edge:SetSize(side*scale,side*scale)
             local inset=side-(player and 2 or 3)
-            f.inset:SetSize(inset,inset)
+            f.inset:SetSize(inset*scale,inset*scale)
             UI.tint(f.edge,spell and color or focus or color)
         end
         local size=attached and B.sizes.attached or player and B.sizes.player-4
             or spell and B.sizes.spell-3 or t.kind=="b" and B.sizes.boss or B.sizes.unit
-        markerImage(f,t,face,size,role,above,color,entry)
+        size=size*scale
+        markerImage(f,t,face,size,role,above,color,entry,scale,fontScale)
         if hot and not label and not framed then
-            if not f.hoverRing then f.hoverRing=centered(f,"OVERLAY",40,2) end
+            -- Keep the selection ring behind the role chip at every size.
+            if not f.hoverRing then f.hoverRing=centered(f,"ARTWORK",40,0) end
             f.hoverRing:SetTexture(sprites..hot..".tga")
             f.hoverRing:SetSize(size+5,size+5)
             f.hoverRing:Show()
@@ -546,7 +529,7 @@ local function marker(self,page,i,t,v)
         if nameplate then
             f.text.ecBold=true
             f.captionWidth=nameWidth
-            local clipped=fitNameplate(f.text,nameplate,nameWidth-6,not t.alias)
+            local clipped=fitNameplate(f.text,nameplate,nameWidth-6,not t.alias,fontScale)
             if t.alias then f.ecAliasClipped=clipped else f.ecBossClipped=clipped end
             local rim=friendly and C.friendlyRim or (hot and C.focus or C.brass)
             UI.tint(f.border,hot=="EraseSelection" and C.red or rim)
@@ -556,9 +539,9 @@ local function marker(self,page,i,t,v)
             local caption=label and t.text or (personal and self.highlight and "You" or t.name)
             f.text.ecBold=label
             if label then
-                f.captionWidth=B.labelWidth(caption)
-                fitText(f.text,caption,14,f.captionWidth-8)
-            else playerName(f,caption,room) end
+                f.captionWidth=B.labelWidth(caption,t.textScale)
+                fitText(f.text,caption,math.floor(14*fontScale+.5),f.captionWidth-8)
+            else playerName(f,caption,room,fontScale) end
             UI.tint(f.border,focus or (label and C.tagRim or C.dark))
             UI.tint(f.plate,C.tag)
             UI.textColor(f.text,mine and C.gold or (label and C.tagInk or C.ink))
@@ -571,9 +554,13 @@ local function marker(self,page,i,t,v)
     end
     if nameplate then
         captionAt(f,left-x+17,top-y+17,nameWidth,nameHeight)
-    elseif player or label then
-        local left=B.clamp(x-f.captionWidth/2,2,B.W-2-f.captionWidth)-x+17
-        captionAt(f,left,label and 5 or 30,f.captionWidth,label and 24 or 15)
+    elseif role or player then
+        if role then left,top,nameWidth,nameHeight=B.roleCaption(t,role,x,y,above)
+        else left,top,nameWidth,nameHeight=B.playerCaption(t,x,y,f.captionWidth) end
+        captionAt(f,left-x+17,top-y+17,nameWidth,nameHeight)
+    elseif label then
+        local h=math.ceil(24*fontScale)
+        captionAt(f,17-f.captionWidth/2,17-h/2,f.captionWidth,h)
     end
     if not f:IsShown() then f:Show() end
 end
@@ -696,7 +683,9 @@ function Canvas:draw(page,v)
     end
     self.page,self.current=page,v
     if self.app then page=EC.Collab.overlay(self.app,page,v) end
+    EC.Danger.draw(self,page,v)
     if v and v.op=="G" then page,v=B.groupPage(page,v),nil end
+    if v and v.op=="S" then page,v=B.resizePage(page,v),nil end
     if EC.AbilityHover and type(EC.AbilityHover.placed)=="function" then EC.AbilityHover.placed(self,page,v) end
     if self.app and self.app.window and self.app.window.hoverAbility then
         EC.AbilityHover.update(self.app.window,page,v)
@@ -723,6 +712,21 @@ function Canvas:draw(page,v)
     if v and v.op=="N" then n=n+1 marker(self,page,n,v,v) end
     for i=n+1,(self.activeMarkers or 0) do self.markers[i]:Hide() end
     self.activeMarkers=n
+    if self.sizeFocus then EC.Resize.draw(self,page) end
+end
+
+-- A player name's real width depends on the local font and neighboring
+-- players. Test the displayed rectangle after giving all icons priority.
+function Canvas:hitToken(page,x,y,v)
+    local id=B.hitToken(page,x,y,v)
+    if id or self.page~=page then return id end
+    for i=#page.tokens,1,-1 do
+        local t,m=page.tokens[i],self.markers[i]
+        if t.kind=="p" and not t.alias and m and m:IsShown() and m.border:IsShown() then
+            local cx,cy=self:captionCenter(i)
+            if math.abs(x-cx)<=m.ecWidth/2 and math.abs(y-cy)<=m.ecHeight/2 then return i end
+        end
+    end
 end
 
 -- Inline editors use the same coordinates as the rendered name or role chip.
@@ -754,7 +758,7 @@ end
 -- earlier interpolation which hasn't reached its target yet.
 function Canvas:show(page, v, animate, now)
     self.tween=nil
-    if not animate or not v or self.page~=page then self:draw(page,v) return end
+    if not animate or not v or v.op=="S" or v.op=="D" or self.page~=page then self:draw(page,v) return end
     local prior=self.current
     local x,y,tx,ty
     local destX,destY=v.x,v.y
@@ -800,6 +804,7 @@ function Canvas:commit(page,now)
     for id,t in ipairs(page.tokens) do
         local old=prev.tokens[id]
         if t.kind~=old.kind or t.name~=old.name or t.alias~=old.alias or t.text~=old.text or t.num~=old.num
+            or t.iconScale~=old.iconScale or t.textScale~=old.textScale
             or t.class~=old.class or t.enemy~=old.enemy or t.spell~=old.spell then
             return false
         end

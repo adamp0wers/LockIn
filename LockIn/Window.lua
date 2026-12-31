@@ -196,14 +196,14 @@ local function buildTools(self)
     local bar=self.palette
     self.toolbar=bar
     self.tools={}
-    for i,name in ipairs({"Move","Arrow","Erase"}) do
+    for i,name in ipairs({"Move","Arrow","Erase","Danger"}) do
         local tool=name
         self.tools[tool]=K.tool(bar,14+(i-1)*83,7,80,34,tool,function()
             if self.inlineCurrent then self.inlineInput:ClearFocus() end
             self:cancel()
-            self.tool=tool
+            self.tool=tool=="Danger" and self.tool==tool and "Move" or tool
             self:refresh()
-        end,tool)
+        end,tool=="Danger" and "RangeFill" or tool)
     end
     self.undo=K.tool(bar,263,7,76,34,"Undo",function() self.app:history(false) end,"Undo")
     self.redo=K.tool(bar,342,7,76,34,"Redo",function() self.app:history(true) end,"Redo")
@@ -448,7 +448,10 @@ function Win:editIcon(id)
         end
         if alias==original then return end
         app:edit(function(p,active)
-            if p==plan and active==page and current() then token.alias=alias end
+            if p==plan and active==page and current() then
+                token.alias=alias
+                if not B.hasText(token,page.boss) then token.textScale=nil end
+            end
         end)
     end
     -- A player's full name can exceed the custom name limit. Leave it intact
@@ -862,6 +865,10 @@ function Win:refresh(reason)
         page=plan.pages[idx]
     else plan,page,idx=app:display() end
     if self.selection and self.selection.page~=page then EC.Selection.clear(self) end
+    local focus=self.canvas.sizeFocus
+    if focus and (focus.page~=page or not page or page.tokens[focus.id]~=focus.token) then
+        EC.Resize.clear(self)
+    end
     if plan then
         self.mode=plan.boss and "map" or "generic"
         if plan.boss then

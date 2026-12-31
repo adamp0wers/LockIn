@@ -11,8 +11,8 @@ local C={
     text=K.color("d9dee1"), muted=K.color("a1acb6"), rim=K.color("5c4c36"),
 }
 local tabs={
-    {"moves","Abilities",9,78}, {"roles","Roles",94,56}, {"calls","Quick calls",158,97},
-    {"notes","Notes",261,64}, {"loot","Loot",335,64},
+    {"moves","Abilities",9,76}, {"roles","Roles",89,54}, {"calls","Quick calls",147,88},
+    {"loot","Loot",239,49}, {"notes","Private notes",292,111},
 }
 local roles={
     {"Tanks","GuideTank","95c7ef"}, {"Healers","GuideHealer","99d9aa"}, {"DPS","GuideDPS","ffae92"},
@@ -142,7 +142,7 @@ local function paginate(self,capacity)
     self.pages=pages
     if self.tab=="notes" then
         local note=self.note
-        self.noteLines=wrap(self,note~="" and note or "Assignments or reminders",R-L-26)
+        self.noteLines=wrap(self,note~="" and note or "Click to add a personal reminder.",R-L-26)
         self.perPage=math.max(1,math.floor((capacity-94)/21))
         for i=self.perPage+1,#self.noteLines,self.perPage do pages[#pages+1]={} end
         return
@@ -272,6 +272,7 @@ local function drawNote(self)
     K.place(self.noteFill,self.body,L+1,y+31)
     self.noteFill:SetHeight(height-2)
     K.place(self.editNote,self.body,L,y+height+37)
+    K.place(self.notePrivacy,self.body,L+105,y+height+37)
     -- Notes are local plain text. Escape the game's formatting delimiter.
     for i=first,last do
         local s=self.noteLines[i]:gsub("|","||")
@@ -388,6 +389,7 @@ function Briefing:refresh(index,small,tab)
     self.noteRim:SetShown(tab=="notes")
     self.noteFill:SetShown(tab=="notes")
     self.editNote:SetShown(tab=="notes")
+    self.notePrivacy:SetShown(tab=="notes")
     if tab=="loot" and boss then
         self.loot=self.loot or EC.Loot.new(self)
         self.loot:show()
@@ -469,6 +471,7 @@ local function actions(self)
                 self:refresh(id,self.small)
             end
         end,true)
+        win.dialogHint:SetText("Only you can see these notes. Saved to this character.")
     end
     self.notes=UI.child(body,L,0,R-L,150,"Button")
     self.notes.ecName="Private notes"
@@ -480,7 +483,8 @@ local function actions(self)
     self.notes:SetScript("OnLeave",function() UI.tint(rim,K.color("43464a")) end)
     self.notes:EnableMouseWheel(true)
     self.notes:SetScript("OnMouseWheel",self.wheel)
-    self.editNote=K.link(body,L,0,115,30,"Edit notes",edit,14,C.link,"LEFT")
+    self.editNote=K.link(body,L,0,100,30,"Edit notes",edit,14,C.link,"LEFT")
+    self.notePrivacy=K.font(body,L+105,0,R-L-105,30,"Only you can see these notes.",14,C.muted,"RIGHT")
 end
 
 function Briefing.new(win,parent)

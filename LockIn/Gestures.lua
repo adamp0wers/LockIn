@@ -22,7 +22,9 @@ local function enemy(self,name)
 end
 
 function Win:cancel()
-    self.pingArmed=nil
+    self.pingArmed,self.pingHint=nil,nil
+    EC.Resize.clear(self)
+    EC.Danger.cursor(self)
     EC.Selection.clear(self)
     self.iconTap=nil
     self.gesture,self.pick,self.localPreview,self.arrowStart=nil,nil,nil,nil
@@ -83,17 +85,30 @@ function Win:press(key)
     if self.activeInput or not self.app:editable() or (key~="LeftButton" and key~="RightButton") then return end
     local x,y,inside=self:cursor()
     if not inside then return end
-    -- Consume the shortcut before hit-testing, even on top of a marker
-    -- with Erase selected. Neither a cooldown nor a pause is an edit.
+    -- Ping mode stays selected for repeated clicks. Alt-click temporarily
+    -- bypasses the current tool, even over a marker with Erase selected.
     if self.pingArmed or (key=="LeftButton" and IsAltKeyDown() and
         (self.app.net.out or self.app.net.remote)) then
-        if self.pingArmed then self:cancel() self:refresh() end
-        if key=="LeftButton" and not EC.Reactions.ping(self.app,x,y) then
+        if key=="RightButton" then
+            self:cancel()
+            self:refresh()
+        elseif EC.Reactions.ping(self.app,x,y) then
+            if self.pingHint then self.pingHint=nil self:boardFeedback() end
+        else
             if not self.app.net.out then self:message("Only the presenter can ping.")
             elseif self.app:sharingPaused() then self:message("Pings are paused.")
-            else self:message("Wait a moment before pinging again.") end
+            else self:message("Ping unavailable. Check the live session.") end
         end
         return
+    end
+    local page=currentPage(self)
+    if not self.gesture and not self.pick then
+        if self.tool=="Danger" then return EC.Danger.press(self,page,key,x,y) end
+        if self.tool=="Move" and EC.Resize.press(self,page,key,x,y) then
+            enemy(self,nil)
+            EC.AbilityHover.marker(self,nil)
+            return
+        end
     end
     -- Cancel an unfinished action before treating a right-click as erasure.
     -- In particular, don't delete the unit under a pending palette drop.
@@ -102,12 +117,13 @@ function Win:press(key)
         self:refresh()
         return
     end
+    local id=self.canvas:hitToken(page,x,y)
     if key=="RightButton" or self.tool=="Erase" then
-        self.app:edit(function(_,page) B.erase(page,x,y) end)
+        self.app:edit(function(_,p)
+            if not B.erase(p,x,y,id) then EC.Danger.erase(p,x,y) end
+        end)
         return
     end
-    local page=currentPage(self)
-    local id=B.hitToken(page,x,y)
     EC.AbilityHover.marker(self,nil)
     if self.tool=="Move" and not self.pick and EC.Selection.press(self,page,x,y,id) then
         enemy(self,nil)
@@ -217,13 +233,22 @@ local function idle(self,page,x,y,inside,readOnly)
     if self.hoverX==x and self.hoverY==y and self.hoverPage==page and self.hoverPreview==v
         and not (v and self.canvas.tween) then return end
     self.hoverX,self.hoverY,self.hoverPage,self.hoverPreview=x,y,page,v
+    if not readOnly and self.tool=="Danger" and not self.pick then
+        EC.Danger.cursor(self,inside and x or nil,y)
+        return
+    end
     local start=not readOnly and self.arrowStart
     if start then
         if not inside then x,y=start.x,start.y end
         show(self,page,drawArrow(start,x,y))
         return
     end
-    local id=inside and not self.pick and B.hitToken(page,x,y,v) or nil
+    local id=inside and not self.pick and self.canvas:hitToken(page,x,y,v) or nil
+    if not readOnly and not self.pick and self.tool=="Move" and EC.Resize.hover(self,page,x,y,inside,id) then
+        EC.AbilityHover.marker(self,nil)
+        hover(self,nil,nil)
+        return enemy(self,nil)
+    end
     local token=id and (page.tokens[id] or v)
     EC.AbilityHover.marker(self,token and token.kind=="s" and page.tokens[id] and id or nil)
     local name
@@ -259,6 +284,7 @@ function Win:track()
         return idle(self,page,x,y,inside,true)
     end
     local page=currentPage(self)
+    if self.tool=="Danger" and not self.activeInput then EC.Selection.watchEscape(self) end
     if (g and (g.page~=page or g.id and g.token~=page.tokens[g.id]))
         or (g and g.spellButton and (not g.spellButton:IsVisible() or not g.spellRow:IsVisible()
             or g.spellRow.boss~=page.boss or g.spellRow.title~=g.spellTitle))
@@ -273,6 +299,8 @@ function Win:track()
     g.rawX,g.rawY,g.inside=x,y,inside
     local dx,dy=x-g.sx,y-g.sy
     if dx*dx+dy*dy>9 then g.moved=true end
+    if g.resize then return EC.Resize.track(self,g,x,y) end
+    if g.paint then return EC.Danger.track(self,g,x,y) end
     if g.box or g.group then return EC.Selection.track(self,g,x,y) end
     if g.palette and not g.moved then return end
     if g.spellButton and not g.spellButton.spellDragged then
@@ -307,6 +335,7 @@ function Win:release()
     if not g then return end
     self.gesture,self.localPreview=nil,nil
     self.pick=nil
+    if g.resize then return EC.Resize.release(self,g,v) end
     if g.box or g.group then return EC.Selection.release(self,g,v) end
     if g.palette and not g.moved then
         if not g.toggle and not g.spellButton then self.pick=g.source end
@@ -329,7 +358,7 @@ function Win:release()
     if g.id and not g.moved then
         self:cancel()
         self:refresh()
-        if not g.inside or B.hitToken(g.page,g.rawX,g.rawY)~=g.id then return end
+        if not g.inside or self.canvas:hitToken(g.page,g.rawX,g.rawY)~=g.id then return end
         local now=GetTime()
         if g.token.kind=="l" then
             self:editLabel(g.x,g.y,g.id)
@@ -337,6 +366,7 @@ function Win:release()
             if g.lastClick and now-g.lastClick<=DOUBLE_CLICK then self:editIcon(g.id)
             else
                 self.iconTap={page=g.page,id=g.id,token=g.token,x=g.rawX,y=g.rawY,time=now}
+                EC.Resize.focus(self,g.page,g.id)
             end
         end
     elseif v and v.op=="N" and v.kind=="l" then

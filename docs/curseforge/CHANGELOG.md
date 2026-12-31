@@ -1,4 +1,16 @@
-# Lock In! 1.0.0
+# Lock In! 1.0.1
+
+Update everyone in the raid to **1.0.1** for marker sizes, danger paint and rapid pings. Open the board with `/lockin` or the minimap button.
+
+- **Resize markers and text.** With Move selected, click a marker and drag a gold handle. The corner changes the icon size. The side changes the font size. Hold Shift to resize both, or right-click a handle to reset it.
+- **Paint dangerous areas.** Choose Danger and drag to shade the ground red. Markers remain visible. Right-click a stroke to remove it, or use Undo. Paint and sizes carry over to saved layouts, live maps and Copy map.
+- **Ping several spots.** The leader can select Ping map once and click repeatedly. Each gold ring fades after three seconds. Right-click or press Escape to finish. Alt-click also works with other tools selected.
+- **Spot extra enemies.** Adds now uses a round badge with three helmeted enemies, both on the toolbar and on the map.
+- **Keep reminders private.** Private notes now sits to the right of Loot in Briefing. Only you can see what you write there.
+
+The loot check covered all 13 Hyjal encounters. All 231 entries and their recorded drop rates are unchanged. This release targets WoW Forever 1.60.1.
+
+## 1.0.0
 
 Open Lock In! with `/lockin` or the red minimap button. Everyone in a live briefing needs the addon. Use version 1.0.0 across the group for all features.
 

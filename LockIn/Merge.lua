@@ -159,13 +159,16 @@ local function mergeRow(base,proposal,current)
     -- and anchor together, even when two drags changed different axes.
     local alias=choose(base.alias,proposal.alias,current.alias)
     local text=choose(base.text,proposal.text,current.text)
-    if alias==conflict or text==conflict then return conflict end
+    local iconScale=choose(base.iconScale,proposal.iconScale,current.iconScale)
+    local textScale=choose(base.textScale,proposal.textScale,current.textScale)
+    if alias==conflict or text==conflict or iconScale==conflict or textScale==conflict then return conflict end
     local function location(t) return {t.x,t.y,t.anchor} end
     local pos=choose(location(base),location(proposal),location(current))
     if pos==conflict then return conflict end
     local result=B.copy(current)
     result.x,result.y,result.anchor=pos[1],pos[2],pos[3]
     result.alias,result.text=alias,text
+    result.iconScale,result.textScale=iconScale,textScale
     return result
 end
 
@@ -202,7 +205,21 @@ local function combine(base,proposal,current,tokens)
 end
 
 local function samePage(a,b)
-    return a.room==b.room and equal(a.tokens,b.tokens) and equal(a.arrows,b.arrows)
+    return a.room==b.room and equal(a.tokens,b.tokens) and equal(a.arrows,b.arrows) and equal(a.danger,b.danger)
+end
+
+local function mergePaint(base,proposal,current)
+    local result=choose(base,proposal,current)
+    if result~=conflict then return result and B.copy(result) end
+    -- Only concurrent additions can safely be concatenated. Never restore
+    -- a deleted stroke by guessing which mark the other author removed.
+    if not proposal or not current then return conflict end
+    for i,stroke in ipairs(base or {}) do
+        if not equal(proposal[i],stroke) or not equal(current[i],stroke) then return conflict end
+    end
+    local combined=B.copy(current)
+    for i=(base and #base or 0)+1,#proposal do combined[#combined+1]=B.copy(proposal[i]) end
+    return combined
 end
 
 local function mergePage(base,proposal,current)
@@ -211,6 +228,8 @@ local function mergePage(base,proposal,current)
     local room=choose(base.room,proposal.room,current.room)
     if room==conflict then return end
     local page=B.empty(room)
+    page.danger=mergePaint(base.danger,proposal.danger,current.danger)
+    if page.danger==conflict then return end
     local p,c,indices
     page.tokens,p,c,indices=combine(base.tokens,B.copy(proposal.tokens),B.copy(current.tokens),true)
     if not page.tokens or not remap(page.tokens,indices) then return end

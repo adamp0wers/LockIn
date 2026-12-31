@@ -259,9 +259,11 @@ local function captionPoint(l,page,v,width,height,focusY)
             end
             for i,t in ipairs(page.tokens) do
                 local tx,ty=B.tokenPoint(page,i,v)
-                local half=t.kind=="l" and B.labelWidth(t.text)/2+2 or
-                    (t.alias or t.kind=="p") and 73 or t.kind=="b" and 49 or 21
-                if touches(tx,ty,half,37) then hits=hits+(t.kind=="b" and 4 or 1) end
+                local scale=(t.textScale or 100)/100
+                local half=t.kind=="l" and B.labelWidth(t.text,t.textScale)/2+2 or
+                    (t.alias or t.kind=="p") and 73*scale or t.kind=="b" and 49*scale or 21
+                local reach=B.diameter(t,t.anchor)/2+5
+                if touches(tx,ty,max(half,reach),max(37,reach+16*scale)) then hits=hits+(t.kind=="b" and 4 or 1) end
             end
             if hits==0 then return cx,cy end
             if hits<score then x,y,score=cx,cy,hits end

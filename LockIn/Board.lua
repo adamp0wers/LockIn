@@ -10,6 +10,9 @@ B.INSET = 19
 -- Logical map units. A square class icon covers more of the field than
 -- a round role badge, so its rim stays inside the normal marker diameter.
 B.sizes={boss=32,unit=26,player=22,group=24,spell=23,attached=18}
+-- The absence of a scale is the original size, including in saved plans.
+B.MIN_SCALE,B.MAX_SCALE,B.SCALE_STEP=60,200,10
+B.MAX_STROKES,B.MAX_POINTS,B.BRUSH_RADIUS=24,48,22
 B.rooms = { "Hall", "Ring", "Grid" }
 B.classes = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT",
     "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
@@ -137,8 +140,9 @@ function B.validAlias(s)
     return textLength(s)<=B.MAX_ALIAS
 end
 
-function B.labelWidth(text)
-    return math.min(252,18+8*(textLength(text) or 0))
+function B.labelWidth(text,percent)
+    local base=math.min(252,18+8*(textLength(text) or 0))
+    return 2*math.ceil(base*(percent or 100)/200)
 end
 
 function B.isMark(kind)
@@ -148,6 +152,26 @@ end
 local roleLetters={t="T",h="H",d="D"}
 function B.isRole(kind)
     return roleLetters[kind]~=nil
+end
+
+function B.hasText(t,boss)
+    return t.kind=="l" or t.alias~=nil or B.isRole(t.kind) or t.kind=="p" or (t.kind=="b" and boss~=nil)
+end
+
+function B.diameter(t,attached)
+    local base=attached and B.sizes.attached or t.kind=="p" and B.sizes.player
+        or t.kind=="s" and B.sizes.spell or t.kind=="b" and B.sizes.boss
+        or tonumber(t.kind) and B.sizes.group or B.sizes.unit
+    return base*(t.iconScale or 100)/100
+end
+
+local function validScale(value)
+    return type(value)=="number" and value>=B.MIN_SCALE and value<=B.MAX_SCALE and value%B.SCALE_STEP==0
+end
+
+function B.validSizes(t,boss)
+    return (t.iconScale==nil or (t.kind~="l" and validScale(t.iconScale)))
+        and (t.textScale==nil or (B.hasText(t,boss) and validScale(t.textScale)))
 end
 
 -- Allocate the lowest free number independently for each role. Deleting T1
@@ -261,6 +285,7 @@ end
 
 function B.validToken(t,boss)
     if type(t)~="table" or not B.kinds[t.kind] or not B.inBounds(t.x, t.y, true) then return false end
+    if not B.validSizes(t,boss) then return false end
     if t.alias~=nil and (t.kind=="l" or not B.validAlias(t.alias)) then return false end
     if t.anchor and not B.isMark(t.kind) then return false end
     if t.num~=nil and not B.isRole(t.kind) then return false end
@@ -333,7 +358,7 @@ local function namedIcon(page,t)
     return t.alias or (page.boss and t.kind=="b")
 end
 
-local function freeSpot(page,owner,x,y,v)
+local function freeSpot(page,owner,x,y,v,extra)
     local moving=v and v.op=="M" and v.id
     for i,t in ipairs(page.tokens) do
         -- Test only independent positions, so two attached marks can never
@@ -343,74 +368,113 @@ local function freeSpot(page,owner,x,y,v)
             if i==moving then px,py=v.x,v.y end
             local dx,dy=x-px,y-py
             if t.kind=="l" then
-                if math.abs(dy)<28 and math.abs(dx)<B.labelWidth(t.text)/2+16 then return false end
-            elseif dx*dx+dy*dy<32*32 then return false
-            elseif (t.kind=="p" or namedIcon(page,t)) and math.abs(dx)<41 and dy>0 and dy<49 then return false end
+                if math.abs(dy)<12*(t.textScale or 100)/100+16+extra and
+                    math.abs(dx)<B.labelWidth(t.text,t.textScale)/2+16+extra then return false end
+            elseif dx*dx+dy*dy<(32+extra+math.max(0,B.diameter(t)/2-16))^2 then return false
+            elseif (t.kind=="p" or namedIcon(page,t)) and math.abs(dx)<41*(t.textScale or 100)/100+extra
+                and dy>0 and dy<49+extra+math.max(0,B.diameter(t)/2-16) then return false end
         end
     end
     return true
 end
 
-local function badgePoint(page,owner,x,y,v)
+local function badgePoint(page,owner,x,y,v,mark)
     local kind=page.tokens[owner].kind
     local keepBelowClear=kind=="p" or namedIcon(page,page.tokens[owner]) and y<35
     local enemy=kind=="b" or kind=="a"
     local offsets=enemy and enemyOffsets or unitOffsets
-    local sx=x>B.W-42 and -1 or 1
-    local sy=y<(enemy and 51 or 40) and 1 or -1
+    local extra=math.max(0,B.diameter(mark,true)/2-9)
+    local gap=extra+math.max(0,B.diameter(page.tokens[owner])/2-(enemy and 16 or 13))
+    local sx=x>B.W-42-gap and -1 or 1
+    local sy=y<(enemy and 51 or 40)+gap and 1 or -1
+    local function offset(n)
+        return (n<0 and -1 or 1)*math.floor(math.abs(n)*(1+gap/(enemy and 31 or 26))+.5)
+    end
     for _,d in ipairs(offsets) do
-        local px,py=x+sx*d[1],y+sy*d[2]
+        local px,py=x+sx*offset(d[1]),y+sy*offset(d[2])
         if px>=B.INSET and px<=B.W-B.INSET and py>=B.INSET and py<=B.H-34
-            and not (keepBelowClear and py>y) and freeSpot(page,owner,px,py,v) then
+            and not (keepBelowClear and py>y) and freeSpot(page,owner,px,py,v,extra) then
             return px,py
         end
     end
-    return B.clamp(x+sx*offsets[1][1],B.INSET,B.W-B.INSET),
-        B.clamp(y+sy*offsets[1][2],B.INSET,B.H-34)
+    return B.clamp(x+sx*offset(offsets[1][1]),B.INSET,B.W-B.INSET),
+        B.clamp(y+sy*offset(offsets[1][2]),B.INSET,B.H-34)
+end
+
+local function margins(t,attached)
+    if t.kind=="l" then
+        return math.max(B.INSET,B.labelWidth(t.text,t.textScale)/2+2),
+            math.max(B.INSET,math.ceil(12*(t.textScale or 100)/100)+2)
+    end
+    local gap=math.max(B.INSET,math.ceil(B.diameter(t,attached)/2)+2)
+    return gap,gap
 end
 
 -- Attached marks follow their owner even while a drag is only a preview.
 -- Dragging the mark itself temporarily detaches it until the next drop.
 function B.tokenPoint(page,index,v)
     if v and v.op=="G" then return B.tokenPoint(B.groupPage(page,v),index) end
+    if v and v.op=="S" then return B.tokenPoint(B.resizePage(page,v),index) end
     local t=tokenAt(page,index,v)
     if not t then return end
     local x,y=t.x,t.y
     if v and v.op=="M" and v.id==index then
         x,y=v.x,v.y
     elseif t.anchor then
-        local host=page.tokens[t.anchor]
-        x,y=host.x,host.y
-        if v and v.op=="M" and v.id==t.anchor then x,y=v.x,v.y end
-        x,y=badgePoint(page,t.anchor,x,y,v)
+        x,y=B.tokenPoint(page,t.anchor,v)
+        x,y=badgePoint(page,t.anchor,x,y,v,t)
     end
-    if t.kind=="l" then
-        local half=B.labelWidth(t.text)/2+2
-        x=B.clamp(x,half,B.W-half)
+    if t.kind=="l" or t.iconScale then
+        local pad,upper=margins(t,t.anchor and not (v and v.op=="M" and v.id==index))
+        x,y=B.clamp(x,pad,B.W-pad),B.clamp(y,upper,B.H-34)
     end
     return x,y
 end
 
 -- In close pairs, give each boss its own side of the gap. Keep a caption
 -- clear of a lower portrait even when the pair is staggered.
-local function bossCaption(page,index,v,x,y,top,width)
+local function bossCaption(page,index,v,x,y,top,width,height)
     local left,right=2,B.W-2
     for i=1,#page.tokens+(v and v.op=="N" and 1 or 0) do
         local t=tokenAt(page,i,v)
         if i~=index and t.kind=="b" then
             local px,py=B.tokenPoint(page,i,v)
-            if math.abs(py-y)<16 then
+            local radius=B.diameter(t)/2+2
+            if math.abs(py-y)<math.max(height,16*(t.textScale or 100)/100) then
                 if px<x then left=math.max(left,(px+x)/2+1)
                 elseif px>x then right=math.min(right,(px+x)/2-1) end
-            elseif py>top-18 and py<top+34 then
-                if px<x then left=math.max(left,px+18)
-                elseif px>x then right=math.min(right,px-18) end
+            elseif py>top-radius and py<top+height+radius then
+                if px<x then left=math.max(left,px+radius)
+                elseif px>x then right=math.min(right,px-radius) end
             end
         end
     end
     if right-left<36 or left>x or right<x then left,right=2,B.W-2 end
     width=math.min(width,right-left)
-    return B.clamp(x-width/2,left,right-width),top,width,16
+    return B.clamp(x-width/2,left,right-width),top,width,height
+end
+
+-- Keep captions on the map without changing a marker's saved position.
+local function captionTop(y,offset,height,above)
+    if above and y-offset-height<2 then above=false end
+    if y+offset+height>B.H-2 then above=true end
+    return above and y-offset-height or y+offset
+end
+
+function B.playerCaption(t,x,y,width)
+    local height=math.ceil(15*(t.textScale or 100)/100)
+    local top=captionTop(y,B.diameter(t)/2+2,height)
+    return B.clamp(x-width/2,2,B.W-2-width),top,width,height
+end
+
+function B.roleCaption(t,role,x,y,above)
+    local factor=(t.textScale or 100)/100
+    local w,h=math.ceil((#role>2 and 22 or 18)*factor),math.ceil(11*factor)
+    local dy=math.max(B.diameter(t)/2-4.5,4)+math.max(0,h-11)/2
+    if y-dy-h/2<2 then above=false end
+    if y+dy+h/2>B.H-2 then above=true end
+    local cx=x+(#role>2 and 0 or 2)
+    return B.clamp(cx-w/2,2,B.W-2-w),y+(above and -dy or dy)-h/2,w,h
 end
 
 -- Drawing, clicks and arrow handles use the same rectangle. A supplied
@@ -418,7 +482,9 @@ end
 function B.aliasRect(page,index,v,x,y,bossName)
     local t=tokenAt(page,index,v)
     local caption=t.alias or bossName or B.iconDefault(page,index,v)
-    local width=B.clamp(11+7*textLength(caption),36,t.alias and 126 or 90)
+    local factor=(t.textScale or 100)/100
+    local width=math.ceil(B.clamp(11+7*textLength(caption),36,t.alias and 126 or 90)*factor)
+    local height=math.ceil(16*factor)
     local above=false
     if y>=35 then
         if t.anchor and not (v and v.op=="M" and v.id==index) then
@@ -434,13 +500,15 @@ function B.aliasRect(page,index,v,x,y,bossName)
             end
         end
     end
-    local top=above and y-32 or y+16
-    if page.boss and t.kind=="b" then return bossCaption(page,index,v,x,y,top,width) end
-    return B.clamp(x-width/2,2,B.W-2-width),top,width,16
+    local attached=t.anchor and not (v and v.op=="M" and v.id==index)
+    local offset=math.max(16,B.diameter(t,attached)/2+(t.kind=="b" and 0 or 2))
+    local top=captionTop(y,offset,height,above)
+    if page.boss and t.kind=="b" then return bossCaption(page,index,v,x,y,top,width,height) end
+    return B.clamp(x-width/2,2,B.W-2-width),top,width,height
 end
 
 local function projectedArrow(page,arrow,v)
-    local moved=B.groupPage(page,v)
+    local moved=v.op=="S" and B.resizePage(page,v) or B.groupPage(page,v)
     for i,a in ipairs(page.arrows) do
         if a==arrow then return moved,moved.arrows[i] end
     end
@@ -448,7 +516,7 @@ local function projectedArrow(page,arrow,v)
 end
 
 function B.origin(page, arrow, v)
-    if v and v.op=="G" then return B.origin(projectedArrow(page,arrow,v)) end
+    if v and (v.op=="G" or v.op=="S") then return B.origin(projectedArrow(page,arrow,v)) end
     if page.tokens[arrow.anchor] then return B.tokenPoint(page,arrow.anchor,v) end
     return arrow.x, arrow.y
 end
@@ -463,28 +531,37 @@ function B.validArrow(page, a)
 end
 
 local function handleGap(page,index,t,x,y,dx,dy,v)
+    local attached=t.anchor and not (v and v.op=="M" and v.id==index)
+    local base=math.max(21,B.diameter(t,attached)/2+5)
     if namedIcon(page,t) then
         -- The name can be above its icon, wide or pushed away from a map
         -- edge. Keep the arrow handle outside its actual clickable area.
-        local left,top,w=B.aliasRect(page,index,v,x,y)
+        local left,top,w,h=B.aliasRect(page,index,v,x,y)
         local toward=top>y and dy or -dy
         if toward>0 then
             local side=dx<0 and x-left or left+w-x
             local exit=(side+4)/math.max(.01,math.abs(dx))
-            if exit*toward>=14 then return math.max(21,math.min(exit,36/toward)) end
+            local far=math.max(top+h-y,y-top)
+            if exit*toward>=far-h-2 then return math.max(base,math.min(exit,(far+4)/toward)) end
         end
-    elseif t.kind=="p" and dy>0 then
+    elseif t.kind=="p" then
         -- Find the nearest edge of the player caption's hit rectangle.
-        return math.min(36/dy,21/math.max(.01,math.abs(dx)))
+        local scale=(t.textScale or 100)/100
+        local _,top,_,h=B.playerCaption(t,x,y,32*scale)
+        local toward=top>y and dy or -dy
+        if toward>0 then return math.max(base,math.min((math.max(top+h-y,y-top)+8)/toward,
+            (16*scale+5)/math.max(.01,math.abs(dx)))) end
+    elseif B.isRole(t.kind) and t.textScale then
+        return math.max(base,B.diameter(t)/2+11*t.textScale/100)
     end
-    return 21
+    return base
 end
 
 -- The visible ends of an arrow need to stay outside any marker at either
 -- end. Rendering and dragging use the same shortened span so the painted
 -- arrowhead itself remains a handle, even if the actual tip is under a unit.
 function B.arrowSpan(page,a,v)
-    if v and v.op=="G" then return B.arrowSpan(projectedArrow(page,a,v)) end
+    if v and (v.op=="G" or v.op=="S") then return B.arrowSpan(projectedArrow(page,a,v)) end
     local x,y=B.origin(page,a,v)
     local origin=page.tokens[a.anchor]
     local dx,dy=a.tx-x,a.ty-y
@@ -515,6 +592,7 @@ end
 
 function B.hitToken(page, x, y, v)
     if v and v.op=="G" then return B.hitToken(B.groupPage(page,v),x,y) end
+    if v and v.op=="S" then return B.hitToken(B.resizePage(page,v),x,y) end
     -- Match the drawing order. An attached mark overlaps its owner.
     local count=#page.tokens+(v and v.op=="N" and 1 or 0)
     for i=count,1,-1 do
@@ -522,14 +600,15 @@ function B.hitToken(page, x, y, v)
         if B.isMark(t.kind) then
             local px,py=B.tokenPoint(page,i,v)
             local attached=t.anchor and not (v and v.op=="M" and i==v.id)
-            if B.distance2(x,y,px,py)<=(attached and 11 or 15)^2 then return i end
+            if B.distance2(x,y,px,py)<=(B.diameter(t,attached)/2+2)^2 then return i end
         end
     end
     for i=count,1,-1 do
         local t=tokenAt(page,i,v)
         if t.kind=="l" then
             local px,py=B.tokenPoint(page,i,v)
-            if math.abs(x-px)<=B.labelWidth(t.text)/2 and math.abs(y-py)<=13 then return i end
+            if math.abs(x-px)<=B.labelWidth(t.text,t.textScale)/2 and
+                math.abs(y-py)<=12*(t.textScale or 100)/100+1 then return i end
         end
     end
     local closest,near,caption
@@ -537,11 +616,26 @@ function B.hitToken(page, x, y, v)
         local t=tokenAt(page,i,v)
         if canHost(t) then
             local px,py=B.tokenPoint(page,i,v)
-            local reach=t.kind=="b" and 18 or t.kind=="p" and 14 or 16
+            local reach=(t.kind=="b" and 18 or t.kind=="p" and 14 or 16)*(t.iconScale or 100)/100
             local delta=B.distance2(x,y,px,py)
             if delta<=reach^2 and (not near or delta<near) then closest,near=i,delta end
-            if not caption and t.kind=="p" and not t.alias and math.abs(x-px)<=16
-                and y>=py+13 and y<=py+28 then caption=i end
+            if not caption and not t.alias and (t.kind=="p" or B.isRole(t.kind)) then
+                local left,top,w,h
+                if t.kind=="p" then
+                    left,top,w,h=B.playerCaption(t,px,py,32*(t.textScale or 100)/100)
+                else
+                    local above=false
+                    for j,m in ipairs(page.tokens) do
+                        if m.anchor==i and not (v and v.op=="M" and v.id==j) then
+                            local _,my=B.tokenPoint(page,j,v)
+                            above=my>py
+                            break
+                        end
+                    end
+                    left,top,w,h=B.roleCaption(t,B.roleID(page,i,v),px,py,above)
+                end
+                if x>=left and x<=left+w and y>=top and y<=top+h then caption=i end
+            end
         end
     end
     if closest or caption then return closest or caption end
@@ -549,7 +643,7 @@ function B.hitToken(page, x, y, v)
     for i=count,1,-1 do
         if namedIcon(page,tokenAt(page,i,v)) then
             local px,py=B.tokenPoint(page,i,v)
-            if math.abs(y-py)<=32 and math.abs(y-py)>=16 then
+            if math.abs(y-py)<=66 and math.abs(y-py)>=16 then
                 local left,top,w,h=B.aliasRect(page,i,v,px,py)
                 if x>=left and x<=left+w and y>=top and y<=top+h then return i end
             end
@@ -594,8 +688,8 @@ local function removeToken(page,idx)
     end
 end
 
-function B.erase(page, x, y)
-    local idx = B.hitToken(page,x,y)
+function B.erase(page, x, y, id)
+    local idx = id or B.hitToken(page,x,y)
     if idx then removeToken(page,idx) return true end
     idx = B.hitArrow(page,x,y)
     if idx then table.remove(page.arrows,idx) return true end
@@ -620,14 +714,17 @@ local function placeMark(page,index)
     mark.anchor=nil
     for i=#page.tokens,1,-1 do
         local t=page.tokens[i]
-        if canHost(t) and B.distance2(mark.x,mark.y,t.x,t.y)<=18^2 then
-            mark.anchor=i
-            mark.x,mark.y=B.tokenPoint(page,index)
-            -- A unit can carry only one marker, just as in the guide.
-            for j,other in ipairs(page.tokens) do
-                if j~=index and other.anchor==i then removeToken(page,j) break end
+        if canHost(t) then
+            local x,y=B.tokenPoint(page,i)
+            if B.distance2(mark.x,mark.y,x,y)<=(18*(t.iconScale or 100)/100)^2 then
+                mark.anchor=i
+                mark.x,mark.y=B.tokenPoint(page,index)
+                -- A unit can carry only one marker, just as in the guide.
+                for j,other in ipairs(page.tokens) do
+                    if j~=index and other.anchor==i then removeToken(page,j) break end
+                end
+                return
             end
-            return
         end
     end
 end
@@ -641,6 +738,51 @@ local function validSet(ids,limit)
     if type(ids)~="table" then return false end
     for i,selected in pairs(ids) do
         if selected~=true or type(i)~="number" or i<1 or i>limit or i%1~=0 then return false end
+    end
+    return true
+end
+
+-- One delta describes the whole drag, even when selected markers start at
+-- different sizes. Project from the original page, never the last sample.
+function B.validResize(v,limit)
+    return type(v)=="table" and v.op=="S" and (v.part=="icon" or v.part=="text" or v.part=="both")
+        and type(v.delta)=="number" and v.delta%B.SCALE_STEP==0 and v.delta~=0
+        and math.abs(v.delta)<=B.MAX_SCALE-B.MIN_SCALE and validSet(v.tokens,limit or B.MAX_TOKENS)
+        and next(v.tokens)~=nil
+end
+
+local function resize(page,v,commit)
+    if not B.validResize(v,#page.tokens) then return false end
+    local changed=false
+    local function adjust(t,field)
+        local before=t[field] or 100
+        local n=B.clamp(before+v.delta,B.MIN_SCALE,B.MAX_SCALE)
+        if n~=before then
+            changed=true
+            if commit then t[field]=n~=100 and n or nil end
+        end
+    end
+    for i in pairs(v.tokens) do
+        local t=page.tokens[i]
+        if v.part~="text" and t.kind~="l" then adjust(t,"iconScale") end
+        if v.part~="icon" and B.hasText(t,page.boss) then adjust(t,"textScale") end
+    end
+    return changed
+end
+
+function B.resizePage(page,v)
+    local result=B.copy(page)
+    resize(result,v,true)
+    return result
+end
+
+-- Round to even board coordinates so one sample always fits in three
+-- printable characters, including both edges of the 720 by 400 field.
+function B.validStroke(points)
+    if type(points)~="table" or #points<2 or #points>2*B.MAX_POINTS or #points%2~=0 then return false end
+    for i=1,#points do
+        local n=points[i]
+        if type(n)~="number" or n%2~=0 or n<0 or n>(i%2==1 and B.W or B.H) then return false end
     end
     return true
 end
@@ -676,8 +818,8 @@ function B.groupPreview(page,tokens,arrows,dx,dy)
         local t=page.tokens[i]
         if not t.anchor then
             local x,y=B.tokenPoint(page,i)
-            local pad=t.kind=="l" and math.max(B.INSET,B.labelWidth(t.text)/2+2) or B.INSET
-            limit(x,y,pad,B.INSET,34)
+            local pad,upper=margins(t)
+            limit(x,y,pad,upper,34)
         end
     end
     for i in pairs(arrows) do
@@ -743,7 +885,11 @@ end
 -- cancelled gesture or an interrupted transfer must never commit a partial edit.
 function B.validPreview(page, preview)
     if type(preview) ~= "table" then return false end
-    if preview.op=="G" then
+    if preview.op=="D" then
+        return (not page.danger or #page.danger<B.MAX_STROKES) and B.validStroke(preview.stroke)
+    elseif preview.op=="S" then
+        return resize(page,preview,false)
+    elseif preview.op=="G" then
         return checkedGroup(page,preview)~=nil
     elseif preview.op == "M" then
         return page.tokens[preview.id] ~= nil and B.inBounds(preview.x,preview.y,true)
@@ -753,19 +899,26 @@ function B.validPreview(page, preview)
         elseif #page.arrows>=B.MAX_ARROWS then return false end
         return B.validArrow(page,preview)
     elseif preview.op == "N" then
-        return not preview.anchor and preview.alias==nil and B.validToken(preview,page.boss) and
+        return not preview.anchor and preview.alias==nil and not preview.iconScale and not preview.textScale
+            and B.validToken(preview,page.boss) and
             (#page.tokens < B.MAX_TOKENS or existing(page,preview)~=nil)
     end
     return false
 end
 
 function B.finish(page, v)
+    if type(v)=="table" and v.op=="S" then return resize(page,v,true) end
     if type(v)=="table" and v.op=="G" then
         local g=checkedGroup(page,v)
         if not g then return false end
         return translate(page,g)
     end
     if not B.validPreview(page, v) then return false end
+    if v.op=="D" then
+        page.danger=page.danger or {}
+        page.danger[#page.danger+1]=B.copy(v.stroke)
+        return true
+    end
     if v.op == "A" then
         local ax, ay = B.origin(page,v)
         if B.distance2(ax,ay,v.tx,v.ty) < (v.anchor > 0 and 30 or 12)^2 or not B.arrowSpan(page,v) then

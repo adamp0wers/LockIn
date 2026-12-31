@@ -17,13 +17,16 @@ Open the board with `/lockin` or the minimap button. The earlier commands `/ec` 
 - Choose **Briefing → Loot** to browse the current boss or search all 13 encounters. Hover for the game's item tooltip. Shift-click a drop to insert its link in a chat draft. Observed rates come from community records. A dash indicates no reliable percentage is available. Your filter stays private.
 - Before combat, the leader or a solo author can click **Copy map** to show a clean, still image. Press **Win+Shift+S** on Windows, drag around the gold frame and paste with **Ctrl+V**. Close the preview with Done or Escape. No separate download is needed.
 - Use **+ Phase** to add a page. Click the active phase to rename it. Save a layout separately for each encounter and phase. Copy it to the next phase or load your saved layout.
-- Place tanks, healers, DPS, individual players and groups. Use boss portraits for named enemies and **Adds** for extra mobs or waves.
+- Place tanks, healers, DPS, individual players and groups. Use boss portraits for named enemies and the three-helmet **Adds** badge for extra mobs or waves.
+- With **Move** selected, click a marker. Drag the gold corner handle to resize the icon or the side handle to resize its text. Hold Shift to resize both. Right-click a handle to reset it.
+- Choose **Danger** and drag to shade dangerous ground red. Right-click a stroke to remove it. Sizes and paint appear on live maps, saved layouts and copied maps.
 - With **Move** selected, double-click a marker to edit its name in place. Press Enter to save or Escape to cancel. Save a blank name to restore the default.
 - Drag a raid symbol from the toolbar or its menu. Drag across clear ground in **Move** to select several items. Draw movement arrows. Right-click an item to erase it. Undo and redo work while presenting.
 - Drag an ability from the pinned briefing for each landing site. Hover over an ability to inspect its impact and response. Measured effects use the arena’s approximate scale. Illustrative placements with unknown sizes have no measured boundary. On Elder Minderel, the friendly bear Ala’ro is a separate marker.
-- In **Quick calls**, click **Draft /rw** beside a call or raid warning to review it in chat. Press Enter to send or Escape to cancel. **Edit** and **Copy** remain available for the raid warning. Your warning and notes stay on your character.
+- In **Quick calls**, click **Draft /rw** beside a call or raid warning to review it in chat. Press Enter to send or Escape to cancel. **Edit** and **Copy** remain available for the raid warning.
+- Open **Private notes** to the right of **Loot** for personal reminders. Only you can see them. They stay on your character.
 - Select **Start live** as group leader to share the board. Current raid assistants can edit at the same time. Other players see markers move and arrows take shape. Pass leadership to continue presenting the same maps without a second ready check.
-- As the live leader, Alt-click a spot or use **Ping map**. Everyone watching the same encounter and phase sees a gold ring for three seconds. Your markers stay in place.
+- As the live leader, select **Ping map** once and click several spots. Each ring fades after three seconds. Right-click or press Escape to finish. Alt-click works with other tools selected.
 - Members and assistants can send one of ten reactions per second. Everyone watching the presentation sees the reaction float up and fade. The leader only receives reactions.
 - Everyone can hover over the group count or click to pin the same roster. Use it to see who has the current board open, who answered the ready check and which addon versions were reported. The version comparison uses replies from this group.
 

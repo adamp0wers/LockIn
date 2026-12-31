@@ -1,6 +1,6 @@
 local _, EC = ...
 local W = EC.Wire
-local Live = {}
+local Live = {HEARTBEAT=8}
 Live.__index = Live
 EC.Live = Live
 
@@ -297,7 +297,7 @@ function Live:tick(now)
         end
         if o.transfer then
             self:sendPart(o)
-        elseif o.receipts and now-self.lastSend>=8 then
+        elseif o.receipts and now-self.lastSend>=Live.HEARTBEAT then
             self:transmit(frame("H",o.sid,o.rev))
         elseif o.receipts and EC.Collab.ack(self.app,o,now) then
             -- Acknowledge accepted edits before spending credit on motion.
@@ -314,7 +314,7 @@ function Live:tick(now)
             if self:transmit(frame("V",o.sid,o.rev,seq..":"..o.motion)) then
                 sentMotion(self,o)
             end
-        elseif now-self.lastSend>=8 then
+        elseif now-self.lastSend>=Live.HEARTBEAT then
             self:transmit(frame("H",o.sid,o.rev))
         elseif self.presence and not o.motion and (not o.held or o.held=="") and self.credit>=2.5 then
             EC.Presence.flush(self,now)

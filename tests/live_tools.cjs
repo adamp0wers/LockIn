@@ -42,27 +42,28 @@ async function check(browser){
     await click("Ping map");
     await page.keyboard.press("Escape");
     assert.equal(await status(),before);
-    const x=.64,y=.53;
-    assert.equal(await page.evaluate(painted,[1,x,y]),false);
+    const spots=[[.64,.53],[.31,.62],[.43,.74],[.75,.36]];
+    for(const p of spots)assert.equal(await page.evaluate(painted,[1,...p]),false);
     await click("Ping map");
-    await page.mouse.click(...await center("Board",x,y));
+    for(const p of spots)await page.mouse.click(...await center("Board",...p));
     await page.mouse.move(15,15);
-    await page.waitForFunction(painted,[1,x,y]);
+    for(const p of spots)await page.waitForFunction(painted,[1,...p]);
+    await page.keyboard.press("Escape");
     if(process.argv[2]){
         await page.waitForTimeout(260);
         await page.locator("#leader .pad").screenshot({path:process.argv[2]});
     }
     await view("both");
     assert(!(await widgets(2)).some(b=>b.name==="Ping map"));
-    await page.waitForFunction(painted,[2,x,y]);
+    for(const p of spots)await page.waitForFunction(painted,[2,...p]);
     await page.waitForTimeout(3250);
-    for(const id of [1,2])assert.equal(await page.evaluate(painted,[id,x,y]),false);
+    for(const id of [1,2])for(const p of spots)assert.equal(await page.evaluate(painted,[id,...p]),false);
     await page.keyboard.down("Alt");
     await page.mouse.click(...await center("Board",.31,.62));
     await page.keyboard.up("Alt");
     for(const id of [1,2])await page.waitForFunction(painted,[id,.31,.62]);
     assert.equal(await status(),before);
-    console.log("PASS  ping tool, Escape, expiry and Alt-click appear on the same spot on both live maps");
+    console.log("PASS  four rapid pings, Escape, expiry and Alt-click on both live maps");
     await view("leader");
     const draft=page.locator("#leader textarea:visible");
     await click("Draft /rw · Force of Nature");

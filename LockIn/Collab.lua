@@ -285,11 +285,11 @@ function C.overlay(app,page,v)
     -- group intact and give the local pointer, then the leader, priority.
     local tokens,arrows={},{}
     local function claim(move)
-        if move.op=="G" then
+        if move.op=="G" or move.op=="S" then
             for id in pairs(move.tokens) do if tokens[id] then return false end end
-            for id in pairs(move.arrows) do if arrows[id] then return false end end
+            for id in pairs(move.arrows or {}) do if arrows[id] then return false end end
             for id in pairs(move.tokens) do tokens[id]=true end
-            for id in pairs(move.arrows) do arrows[id]=true end
+            for id in pairs(move.arrows or {}) do arrows[id]=true end
         elseif move.id then
             local set=move.op=="M" and tokens or arrows
             if set[move.id] then return false end

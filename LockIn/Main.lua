@@ -1,6 +1,6 @@
 local addonName, EC = ...
 local B,W,R,C = EC.Board,EC.Wire,EC.Roster,EC.UI.c
-local App={past={},future={},blank=B.empty(),version="1.0.0"}
+local App={past={},future={},blank=B.empty(),version="1.0.1"}
 EC.App=App
 local driver=CreateFrame("Frame")
 

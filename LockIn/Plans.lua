@@ -85,10 +85,10 @@ function App:starter(boss,small)
 end
 
 local function unchanged(page,original)
-    if page.room~=original.room or #page.arrows>0 or #page.tokens~=#original.tokens then return false end
+    if page.room~=original.room or page.danger or #page.arrows>0 or #page.tokens~=#original.tokens then return false end
     for i,t in ipairs(page.tokens) do
         local old=original.tokens[i]
-        if t.kind~="b" or t.alias or t.x~=old.x or t.y~=old.y or
+        if t.kind~="b" or t.alias or t.iconScale or t.textScale or t.x~=old.x or t.y~=old.y or
             (t.enemy or 1)~=(old.enemy or 1) then return false end
     end
     return true
@@ -370,7 +370,7 @@ function App:layoutActions()
     local original=p.boss and starterPage(p.boss,p.small,p.active) or B.new(self:book().slot==1).pages[p.active]
     local stored=baseline(self)
     local changed=not stored or current~=snapshot(p,stored)
-    local occupied=#page.tokens>0 or #page.arrows>0
+    local occupied=#page.tokens>0 or #page.arrows>0 or page.danger~=nil
     local reset=current~=snapshot(p,original)
     local originalOccupied=#original.tokens>0 or #original.arrows>0
     local sameReset=not originalOccupied and page.room==original.room

@@ -274,16 +274,22 @@ const loop = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r +
 const panel = line("M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4Z");
 const lens = loop(10.25, 10.25, 7.4) + line("M15.6 15.6L21.4 21.4", 2.5);
 const turn = line("M3 10L9 4M3 10L9 16M4 10H13Q21 10 21 19.5", 2.1);
-// A pair of small helmets sit behind a larger one. Eye slits and the ready
-// check are transparent cutouts so the icons need only one vertex color.
-const cutout = d => '<path fill="#fff" fill-rule="evenodd" d="' + d + '"/>';
-const rearHelm = cutout("M.8 5Q1.2 1.5 5.9 1.5Q10.6 1.5 11 5V8L5 12.3 1.8 10.3Z M2.3 4.9L5.9 6.4 9.5 4.9 9.1 7.25 6.8 8.15 5 8.15 2.7 7.25Z");
-const adds = rearHelm + '<g transform="translate(24 0) scale(-1 1)">' + rearHelm + '</g>' +
-    cutout("M5.2 14.9L8.6 11.7Q12 9.5 15.4 11.7L18.8 14.9 17.5 19.6 14.2 22.6H9.8L6.5 19.6Z M7 14L11.25 15.6V18.6L7.7 17.3Z M17 14L12.75 15.6V18.6L16.3 17.3Z");
+// Three enemies with distinct shoulders and open visors. Bake the round
+// backing into the badge so the dark outline stays smooth at every scale.
+const cutout = (d,fill="#fff") => '<path fill="'+fill+'" fill-rule="evenodd" d="' + d + '"/>';
+const flank = cutout("M.6 9Q.6 5.5 3.8 5.3Q6.7 5.4 6.6 9L6.1 11.6 3.6 13.1 1 11.6Z " +
+    "M1.4 7.6L3.6 8.3 5.8 7.6V9.3L3.6 10.2 1.4 9.3Z " +
+    "M0 18.6V16.5Q.3 14.7 3.5 14L6.4 14.5Q3.9 16.5 3.5 18.6Z","#ff9867");
+const adds = flank + '<g transform="translate(24 0) scale(-1 1)">' + flank + '</g>' +
+    cutout("M7.8 7Q7.9 2.8 12 2Q16.1 2.8 16.2 7V10.8L12 13.8 7.8 10.8Z " +
+        "M8.8 6.1L12 7.4 15.2 6.1V8.6L12 9.8 8.8 8.6Z " +
+        "M4.8 21.5V19.1Q5.6 15.5 9.6 14.3L12 15.8 14.4 14.3Q18.4 15.5 19.2 19.1V21.5Z","#ffd49b");
+sprite("Adds","-4.5 -4.5 33 33",
+    '<g transform="translate(12 12)">' + circle(16.35,"#12090a") +
+    circle(14.7,"#2b1016","#cb6742",1.45) + '</g>' + adds);
 const ready = cutout("M12 1A11 11 0 1 1 12 23A11 11 0 1 1 12 1Z " +
     "M5.6 13Q4.6 11.9 5.7 10.8T7.9 10.8L10.3 13.3 16.4 7.2Q17.5 6.1 18.6 7.2T18.6 9.4L11.4 16.8Q10.3 17.9 9.2 16.8Z");
 const chrome = {
-    Adds: adds,
     Ready: ready,
     More: dot(4.5, 12, 2) + dot(12, 12, 2) + dot(19.5, 12, 2),
     Broadcast: dot(12, 8.5, 2) + line("M7.4 5Q5 8.5 7.4 12M16.6 5Q19 8.5 16.6 12" +

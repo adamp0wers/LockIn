@@ -98,7 +98,7 @@ function Win:boardFeedback()
     end
     local name=self.positions and self.positions.hover or self.hoveredEnemy
     if self.pingArmed then name=nil end
-    local text=self.pingArmed and "Click the map to ping. Right-click to cancel." or name or self.notice
+    local text=self.pingHint and "Click to ping. Right-click or Esc to finish." or name or self.notice
     if not text then p:Hide() return end
     if p.text:GetText()~=text then
         p.text:SetText(text)
@@ -253,9 +253,17 @@ function Win:buildChrome()
     end)
     K.place(self.markToggle.image,self.markToggle,6,6)
     K.art(self.markToggle,35,13,13,13,"UI/Down")
-    icon(self,self.tools.Move,"Move","Move",21)
-    icon(self,self.tools.Arrow,"Arrow","Arrow",23)
-    icon(self,self.tools.Erase,"Erase","Erase",22)
+    icon(self,self.tools.Move,"Move","Move",21,39)
+    self.tools.Move.tipDetail="Click an icon to resize. Shift-drag a grip to size both."
+    icon(self,self.tools.Arrow,"Arrow","Arrow",23,39)
+    icon(self,self.tools.Erase,"Erase","Erase",22,39)
+    local danger=self.tools.Danger
+    icon(self,danger,"Danger","RangeFill",26,39)
+    danger.mono=nil
+    danger.ecGlyph:SetVertexColor(1,.14,.08)
+    danger.warning=UI.label(danger,0,0,39,40,"!",18,{1,.96,.8},"CENTER")
+    danger.warning.ecBold=true
+    danger.tipDetail="Drag to paint. Right-click a stroke to remove it."
     self.pingButton=K.tool(self.palette,134,6,40,40,"",function()
         if not self.app.net.out or self.app:sharingPaused() or self.activeInput then return end
         local arm=not self.pingArmed
@@ -264,14 +272,14 @@ function Win:buildChrome()
         self.rosterPanel:Hide()
         self:cancel()
         if arm then
-            self.pingArmed=true
+            self.pingArmed,self.pingHint=true,true
             EC.Selection.watchEscape(self)
         end
         self:refresh()
     end)
     icon(self,self.pingButton,"Ping map","RangePulse",26,40)
     K.art(self.pingButton,14,14,12,12,"UI/UnitDot","OVERLAY"):SetVertexColor(1,.85,.49)
-    self.pingButton.tipDetail="Choose a spot or Alt-click the map. The ping lasts 3 seconds."
+    self.pingButton.tipDetail="Click repeatedly or Alt-click. Each ping lasts 3 seconds."
     icon(self,self.undo,"Undo","UndoSmall",22)
     icon(self,self.redo,"Redo","RedoSmall",22)
     self.copyMap=K.tool(self.palette,780,6,40,40,"",function() EC.MapCopy.start(self) end)
@@ -288,8 +296,9 @@ function Win:buildChrome()
     self.loadLayout.tipDetail="Restore your saved layout for this phase."
     self.copyNext.tipDetail="Copy markers and arrows to the next phase."
     icon(self,self.labelControl,"Label",nil,20)
+    self.labelControl.tipDetail="Hover a label. Drag the side grip to resize its text."
     icon(self,self.rosterToggle,"Players & groups","Team",25)
-    for i=1,3 do icon(self,self.picks[i],self.picks[i].ecName,nil,35,46) end
+    for i=1,3 do icon(self,self.picks[i],self.picks[i].ecName,nil,35,44) end
     for i,b in ipairs(self.markButtons) do
         hint(self,b,B.marks[i])
     end
@@ -298,9 +307,8 @@ function Win:buildChrome()
     local adds=self.adds
     adds:SetSize(80,40)
     adds.image:SetTexture(K.asset("UI/Adds"))
-    adds.image:SetSize(26,26)
-    K.place(adds.image,adds,5,7)
-    adds.image:SetVertexColor(1,.60,.43)
+    adds.image:SetSize(30,30)
+    K.place(adds.image,adds,1,5)
     adds.image:Show()
     K.place(adds.caption,adds,33,0)
     adds.caption:SetSize(43,40)

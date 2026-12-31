@@ -7,9 +7,11 @@ EC.Selection=S
 
 function S.escape(win)
     local g=win.gesture
-    if win.capturing or not (win.pingArmed or win.selection or g and (g.box or g.group)) or win.activeInput or
+    if win.capturing or not (win.pingArmed or win.selection or win.canvas.sizeFocus
+        or win.tool=="Danger" or g and (g.box or g.group or g.resize or g.paint)) or win.activeInput or
         InCombatLockdown() or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()) then return false end
     if win.selectionKeys then win.selectionKeys:SetPropagateKeyboardInput(false) end
+    if win.tool=="Danger" and not g and not win.pingArmed then win.tool="Move" end
     win:cancel()
     win:refresh()
     return true
@@ -39,6 +41,7 @@ local function assign(win,selection)
     win.canvas.selection=selection
     if selection then S.watchEscape(win) end
 end
+S.assign=assign
 
 function S.clear(win)
     if win.marquee then win.marquee:Hide() end
@@ -133,6 +136,9 @@ local function sweep(win,g,x,y)
 end
 
 function S.press(win,page,x,y,id)
+    local focused=win.canvas.sizeFocus
+    EC.Resize.clear(win)
+    if focused and not win.selection then win.canvas:draw(page,nil) end
     local arrow=not id and B.hitArrow(page,x,y)
     local s=win.selection
     if s and s.page==page and (s.tokens[id] or s.arrows[arrow]) then
@@ -168,12 +174,25 @@ function S.release(win,g,v)
     if g.box then
         if win.marquee then win.marquee:Hide() end
         if not win.selection then S.clear(win) end
+        if win.selection then
+            for i in ipairs(g.page.tokens) do
+                if win.selection.tokens[i] then EC.Resize.focus(win,g.page,i,true) break end
+            end
+        end
         return
     end
-    if not v then return end
+    if not v then
+        local id=next(g.group.tokens)
+        if id then EC.Resize.focus(win,g.page,id,true) end
+        return
+    end
     -- App:edit clears the gesture and its preview. Retain the selection only
     -- on this same page, so a second drag can refine the placement.
     win.app:edit(function(_,page)
-        if page==g.page and B.finish(page,v) then assign(win,g.group) end
+        if page==g.page and B.finish(page,v) then
+            assign(win,g.group)
+            local id=next(g.group.tokens)
+            if id then EC.Resize.focus(win,page,id,true) end
+        end
     end)
 end

@@ -1,5 +1,5 @@
 local _,EC=...
-local R=EC.Roster
+local R,W=EC.Roster,EC.Wire
 local Reactions={}
 EC.Reactions=Reactions
 
@@ -85,30 +85,38 @@ end
 function Reactions.ping(app,x,y)
     local s,plan=session(app)
     if not s or s~=app.net.out or not visible(app,plan) or app.window.capturing then return false end
-    local now=GetTime()
-    if now<(app.nextPing or 0) or type(x)~="number" or type(y)~="number"
+    if type(x)~="number" or type(y)~="number"
         or not (x>=0 and x<=EC.Board.W and y>=0 and y<=EC.Board.H) then return false end
-    app.nextPing=now+INTERVAL
-    state(app,s).pending={x=math.floor(x+.5),y=math.floor(y+.5),expires=now+INTERVAL,context=context(plan)}
+    x,y=math.floor(x+.5),math.floor(y+.5)
+    EC.Emotes.ping(app.window,x,y)
+    local v,where=state(app,s),context(plan)
+    local q=v.pending
+    if not q or q.context~=where then q={context=where} v.pending=q end
+    if #q>=W.PING_BATCH*2 then table.remove(q,1) end
+    q[#q+1]={x=x,y=y,at=GetTime()}
     return true
 end
 
 function Reactions.receivePing(app,packet,member)
     if not app.net.remote or member~=app.roster.leader or not R.readable(packet)
-        or type(packet)~="string" or #packet>64 then return end
-    local sid,stamp,where,serial,x,y=packet:match(
-        "^Pg([1-9]%d*):([1-9]%d*):(%d%d?:[1-9]%d*):([1-9]%d*):(%d%d?%d?):(%d%d?%d?)$")
+        or type(packet)~="string" or #packet>W.PACKET then return end
+    local sid,stamp,where,serial,payload=packet:match(
+        "^Pg([1-9]%d*):([1-9]%d*):(%d%d?:[1-9]%d*):([1-9]%d*):(.+)$")
     if not sid or #sid>11 or #stamp>11 or #serial>13 then return end
     local s,plan=session(app) -- rechecks the current leader and channel
     if not s or s~=app.net.remote or s.sid~=tonumber(sid) then return end
-    stamp,serial,x,y=tonumber(stamp),tonumber(serial),tonumber(x),tonumber(y)
+    stamp,serial=tonumber(stamp),tonumber(serial)
     local age=GetServerTime()-stamp
-    if age< -1 or age>2 or x>EC.Board.W or y>EC.Board.H then return end
-    local v,now=state(app,s),GetTime()
+    if age< -1 or age>2 then return end
+    local v=state(app,s)
     local old=v.lastPing
-    if old and (serial<=old.serial or stamp<old.stamp or now+JITTER<old.due) then return end
-    v.lastPing={stamp=stamp,serial=serial,due=math.max(now,old and old.due or 0)+INTERVAL}
-    if where==context(plan) and visible(app,plan) then EC.Emotes.ping(app.window,x,y) end
+    if old and (serial<=old.serial or stamp<old.stamp) then return end
+    local points=W.readPings(payload)
+    if not points then return end
+    v.lastPing={stamp=stamp,serial=serial}
+    if where==context(plan) and visible(app,plan) then
+        for _,p in ipairs(points) do EC.Emotes.ping(app.window,p.x,p.y,p.age) end
+    end
 end
 
 -- App:incoming verified the channel, prefix and actual chat sender. The
@@ -134,8 +142,8 @@ function Reactions.receive(app,packet,member)
     if where==context(plan) and visible(app,plan) then EC.Emotes.float(app.window,index,member.name) end
 end
 
--- At most one short-lived packet waits for spare credit. Board transfers,
--- repairs, assistant edits and presence reports have already run this frame.
+-- Board transfers, repairs, assistant edits and presence reports run first.
+-- Group closely spaced clicks so they can share the remaining message budget.
 function Reactions.tick(app,now)
     local v,n=app.reactions,app.net
     if not v then return end
@@ -149,39 +157,57 @@ function Reactions.tick(app,now)
     local pending=v.pending
     if not pending then return end
     local s,plan,me=session(app)
-    local ping=pending.x~=nil
+    local ping=pending.index==nil
     if not s or (ping and s~=n.out) or (not ping and s~=n.remote)
         or not visible(app,plan) or pending.context~=context(plan) then
         v.pending=nil
         return
     end
-    if now>=pending.expires then
+    if ping then
+        while pending[1] and now-pending[1].at>=W.PING_TTL do table.remove(pending,1) end
+        if not pending[1] then
+            v.pending=nil
+            app.window:message("Map busy. Pings stayed local.")
+            return
+        end
+        if s.transfer or s.full or s.sentRev~=s.rev or s.motion or next(s.repairs)
+            or now<(v.pingAfter or 0) then return end
+        -- Accumulate one spare message by the next heartbeat. Otherwise a
+        -- long burst can lose a whole batch while the budget refills.
+        if n.credit<2.5+(now-n.lastSend)/EC.Live.HEARTBEAT then return end
+    elseif now>=pending.expires then
         v.pending=nil
-        if ping then app.window:message("Map busy. Try pinging again.") end
         return
-    end
-    if ping and (s.transfer or s.full or s.sentRev~=s.rev or s.motion or next(s.repairs)) then return end
+    elseif now<(app.nextReactionSend or 0) then return end
     local c=app.coedit
-    if now<(app.nextReactionSend or 0) or now<n.after or n.credit<2.5 or n.requestAt or n.stopPacket or n.finishing
+    if now<n.after or n.credit<2.5 or n.requestAt or n.stopPacket or n.finishing
         or c and (c.pending or c.motion or c.held or c.deferred) then return end
     v.pending=nil
     -- Server seconds give a fresh client a monotonic starting point after
     -- a UI reload. No reaction counters or history enter SavedVariables.
     local stamp=GetServerTime()
     v.serial=math.max(v.serial+1,stamp*100.0)
-    local payload=ping and (pending.x..":"..pending.y) or pending.index
+    local payload,count=pending.index
+    if ping then payload,count=W.packPings(pending,now) end
     local packet=(ping and "Pg" or "Re")..s.sid..":"..stamp..":"..pending.context..":"..string.format("%.0f",v.serial)..":"..payload
     local last,after,problem=n.lastSend,n.after,n.problem
     local ok=n:transmit(packet)
     n.lastSend=last
     if ok then
-        app.nextReactionSend=now+INTERVAL
-        if ping then EC.Emotes.ping(app.window,pending.x,pending.y)
-        else EC.Emotes.float(app.window,pending.index,me.name) end
+        if ping then
+            v.pingAfter=now+(n.credit>=5 and .12 or n.credit>=3 and .25 or .45)
+            if count<#pending then
+                for i=1,count do table.remove(pending,1) end
+                v.pending=pending
+            end
+        else
+            app.nextReactionSend=now+INTERVAL
+            EC.Emotes.float(app.window,pending.index,me.name)
+        end
     elseif n.problem=="failed" or n.problem=="unavailable" then
         -- Respect real throttles and lockdowns, but never hold a board edit
         -- for a failed reaction. There are no retries or delivery receipts.
         n.after,n.problem=after,problem
     end
-    if ping and not ok then app.window:message("Ping unavailable. Try again.") end
+    if ping and not ok then app.window:message("Ping stayed local. Try again.") end
 end

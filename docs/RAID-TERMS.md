@@ -72,7 +72,7 @@ During a Hyjal visit, look for a line through a defeated encounter's name in the
 - **Raid markers** are planning symbols. A map skull does not issue an in-game target-mark command. The live leader can Alt-click the map to point at a location for three seconds.
 - **Quick calls** lets you prepare an unsent raid warning with **Draft /rw**. Use **Edit** or **Copy** beside the encounter's raid warning to customize it or select the command for copying.
 - **Check versions** compares reported builds. **Viewing** tracks the current live map and phase. **Ready** requires both a positive native ready check and that same map open. Anyone in the briefing can click the badge to pin the same roster. Each column answers a separate question. A current addon does not prove the player understands an assignment.
-- **Notes** contains the opening positioning call and personal assignments. Those notes stay on the character. Use shared map labels for messages the entire group should see.
+- **Private notes** sits to the right of **Loot**. Only you can see the personal reminders you enter here. They stay on this character. Use shared map labels for messages the entire group should see.
 
 - **+ Phase** creates a named page. **Save layout** records a private checkpoint for that phase. **Copy to next phase** starts the next assignment with the same positions. A phase change is a call by an editor, independent of boss health or timers.
 - **Raid markers** are the eight familiar symbols for assignments and reference points. Drag the current one or open the chooser. Ground marks stay in place. A symbol dropped on a unit travels with it. Reusing Diamond moves the existing Diamond. The plan does not mark live game units.

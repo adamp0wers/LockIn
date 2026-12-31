@@ -791,7 +791,7 @@ for(const v of sides){
         el.setPointerCapture(e.pointerId);
         v.motion=null;
         pending={v,hit,x,y,moved:false,id:e.pointerId,key:e.button===2?"RightButton":"LeftButton"};
-        if(hit.action!=="button")dispatch("down",v.id,x,y,pending.key,hit.id,e.altKey);
+        if(hit.action!=="button")dispatch("down",v.id,x,y,pending.key,hit.id,e.altKey,e.shiftKey);
         if(hit.action==="pick"&&v.state.editing)el.style.cursor="grabbing";
     };
     el.onpointermove=e=>{

@@ -97,11 +97,17 @@ return function(test,World,eq,matches)
             end
         end
         eq(side.adviceTitle:IsVisible(),side.tab=="notes","Positioning visibility")
+        eq(side.notePrivacy:IsVisible(),side.tab=="notes","personal note privacy hint")
         if side.tab=="notes" then
             local lines={}
-            for _,widget in ipairs({side.adviceTitle,side.notes,side.editNote,side.noteFill}) do
+            for _,widget in ipairs({side.adviceTitle,side.notes,side.editNote,side.noteFill,side.notePrivacy}) do
                 fits(widget)
             end
+            eq(side.notePrivacy:GetText(),"Only you can see these notes.")
+            local loot,_,width=side.tabs.loot:box()
+            local notes=side.tabs.notes:box()
+            assert(loot+width<notes,"private notes should be to the right of Loot")
+            eq(side.tabs.notes.caption:GetText(),"Private notes")
             local _,boxTop=side.notes:box()
             for i,line in ipairs(side.adviceLines) do
                 fits(line)
@@ -406,6 +412,8 @@ return function(test,World,eq,matches)
         local notes="North group first\nSecond group behind"
         tab(u,"notes")
         u.briefing.editNote:click()
+        assert(u.dialogHint:GetText():find("Only you can see these notes",1,true))
+        assert(u.dialogHint:GetUnboundedStringWidth()<=u.dialogHint:GetWidth(),"privacy hint too long")
         u.multiInput:SetText(notes)
         u.dialogSave:click()
         eq(u.briefing.note,notes)

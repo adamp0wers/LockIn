@@ -88,7 +88,7 @@ return function(World,test,eq)
 
     local function strip(c)
         local u=c.app.window
-        local buttons={u.tools.Move,u.tools.Arrow,u.tools.Erase,u.pingButton,u.undo,u.redo,
+        local buttons={u.tools.Move,u.tools.Arrow,u.tools.Erase,u.tools.Danger,u.pingButton,u.undo,u.redo,
             u.copyMap,u.saveLayout,u.loadLayout,u.copyNext,u.picks[1],u.picks[2],
             u.picks[3],u.markToggle,u.labelControl,u.rosterToggle,u.adds,u.bossControl}
         for _,b in ipairs(u.enemies) do buttons[#buttons+1]=b end
@@ -338,7 +338,7 @@ return function(World,test,eq)
         tip(w,u,u.dismissMap,"Close")
         tip(w,u,u.more,"More")
         tip(w,u,u.rosterToggle,"Players & groups")
-        tip(w,u,u.labelControl,"Label")
+        tip(w,u,u.labelControl,"Label","Hover a label. Drag the side grip to resize its text.")
         tip(w,u,u.adds,"Adds")
         assert(u.adds.tipDetail:find("Treants",1,true))
         u:navigate("map",5)
@@ -347,7 +347,9 @@ return function(World,test,eq)
         assert(not u.adds.tipDetail,"An add hint leaked into a different encounter")
         u:navigate("map",1)
         tip(w,u,u.tools.Erase,"Erase")
-        for _,b in ipairs({u.undo,u.redo,u.tools.Move,u.tools.Arrow}) do tip(w,u,b,b.ecName) end
+        tip(w,u,u.tools.Danger,"Danger","Drag to paint. Right-click a stroke to remove it.")
+        tip(w,u,u.tools.Move,"Move","Click an icon to resize. Shift-drag a grip to size both.")
+        for _,b in ipairs({u.undo,u.redo,u.tools.Arrow}) do tip(w,u,b,b.ecName) end
         u.tools.Move:invoke("OnEnter")
         w:advance(.05)
         assert(not u.tip:IsVisible(),"a flyover should not open a tooltip")

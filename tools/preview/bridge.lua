@@ -226,7 +226,7 @@ local function hover(c,btn)
     if btn and btn:IsVisible() then btn:invoke("OnEnter") end
 end
 
-return function(_,event,id,x,y,key,widgetID,alt)
+return function(_,event,id,x,y,key,widgetID,alt,shift)
     local c=w.clients[id]
     local win=c.app.window
     local btn=c.widgets[widgetID]
@@ -289,7 +289,9 @@ return function(_,event,id,x,y,key,widgetID,alt)
         end
     elseif event=="down" then
         c.alt=alt==true
+        c.shift=shift==true
         c:down(x,y,key,btn)
+        c.shift=false
         c.alt=false
     elseif event=="move" then
         if win and win.canvas and win.canvas.surface:IsVisible() then
@@ -365,6 +367,7 @@ return function(_,event,id,x,y,key,widgetID,alt)
             item.x,item.y=c.EC.Board.tokenPoint(page,i)
             item.spell,item.anchor,item.enemy=t.spell,t.anchor,t.enemy
             item.alias,item.name,item.text=t.alias,t.name,t.text
+            item.iconScale,item.textScale=t.iconScale,t.textScale
             result:push(item)
         end
         return result

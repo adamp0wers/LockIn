@@ -23,7 +23,7 @@ I inspected the manifests and relevant Lua files in two published packages, with
 
 [Strategy Board][strategy] is the closest quick comparison for a new group. Its author describes dragging icons, drawing arrows and following the presenter. Use `/cboard` and **Share → Start live sharing** with matching versions. [Joardee Raid Assignments][joardee] illustrates the alternative of sending a prepared plan tailored to individuals. These are authors' descriptions. No in-game test was performed.
 
-## Lock In! 1.0.0
+## Lock In! 1.0.1
 
 The [install guide](README.md) covers the Forever package and [offline preview](README.md#browser-preview). The [CurseForge checklist](docs/CURSEFORGE.md) covers the listing, packaging and review of third-party materials. The leader starts live mode once. Raid assistants may edit the same plan concurrently. Viewers receive every phase of the selected plan, followed by unfinished movements and committed changes. They can review received phases locally during a pause.
 
@@ -77,14 +77,14 @@ All clients share a 720 × 400 logical board regardless of UI scale. Larger plan
 | `J` | A temporary assistant stroke tied to the exact shared revision. Each recipient validates the author’s raid rank. |
 | `E` and `K` | An assistant’s proposed change and the leader’s acknowledgement. Larger proposals arrive in bounded parts. Acknowledgements can cover several editors. |
 | `Re` | A member or assistant reaction for a specific session, boss setup, phase and timestamp. One broadcast goes to the group with no acknowledgement. The leader receives only. |
-| `Pg` | Leader-only pointer with a session ID, server timestamp, encounter setup, phase ID, sequence number and logical map coordinates. Clients without ping support can ignore it. |
+| `Pg` | Leader-only pings with a session ID, server timestamp, encounter setup, phase ID and sequence number. A single point can use the original coordinates. A batch carries up to 36 positions and their individual ages. |
 | `Rh`, `Qh`, `Rm` | Former leader’s inventory of shared boards, current leader’s request for a missing board or acknowledgement, and bounded repair parts. |
 | `Rr` | The leader’s compact ready-check responses and map states indexed by the current group roster. A cancellation clears the previous check. |
 | `Qv` or `Rv` | Manual pre-session version query and staggered replies. Versions travel with presence updates while live. |
 
 Custom names use reserved, unreferenced entries in the plan’s name dictionary. The phase and marker ID tie a caption to its token. A name leaves the token type, role number, actor and any player assignment intact. The current protocol also carries up to eight named phases. Stable IDs keep saved layouts attached to their phases across renames. A plan is limited to 12,000 encoded bytes across all phases. On load the older opening page and edited pages are retained. Exact matches to unused guide placements are discarded.
 
-Version 1.0.0 preserves the 0.5.0 message format. Each packet keeps the original `EncounterCoord5` prefix so renamed clients can communicate with earlier 0.5.x builds. Clients on 0.4.x or earlier cannot participate in these sessions. The sender reserves space for the prefix and caps the payload at 239 bytes. It sends short bursts and reduces the sample rate as it approaches the [message allowance][send]. Releasing the mouse prioritizes the completed position. A successful [send result][results] only confirms that the client accepted the message. **Joined** counts clients that replied at least once in this session.
+Version 1.0.1 keeps the `EncounterCoord5` prefix and adds optional scale and danger data to the plan dictionary. Clients running 0.5.x or 1.0.0 can join but may discard the new details on save. Use 1.0.1 throughout the group for the new tools. Clients on 0.4.x or earlier cannot participate in these sessions. The sender reserves space for the prefix and caps the payload at 239 bytes. It sends short bursts and reduces the sample rate as it approaches the [message allowance][send]. Releasing the mouse prioritizes the completed position. A successful [send result][results] only confirms that the client accepted the message. **Joined** counts clients that replied at least once in this session.
 
 The addon matches `CHAT_MSG_ADDON` senders against complete first names and surnames, consistent with [Forever field reports][fullnames]. It checks `C_ChatInfo.InChatMessagingLockdown()`, pauses during an active encounter and respects the send result. `AreOutgoingAddonChatMessagesRestricted()` is included in diagnostics. [A Forever addon author observed delivery even when that flag was true][flag]. The implementation handles late joins, temporarily unavailable identities and interrupted transfers.
 
@@ -98,7 +98,7 @@ The transferred maps live in a separate character workspace. The addon never sen
 
 [Reactions.lua](LockIn/Reactions.lua) checks the actual sender, the live session, boss setup and stable phase ID. A one-second sender limit, sequence checks and a short expiry keep reactions independent of readiness and layout traffic. [Emotes.lua](LockIn/Emotes.lua) reuses up to 40 noninteractive animated textures. Closed windows, private inspection, suspended sharing and ended sessions hide the layer.
 
-Pings use the same delivery budget after plan updates and repairs. A queued ping expires after one second. A new ping moves a single reusable ring, which fades after three seconds. The pointer lives outside the saved map, undo history and export canvas.
+Pings appear immediately for the leader. The sender batches rapid clicks after plan updates and repairs, reserving capacity for the session heartbeat. Unsent clicks expire after 1.5 seconds. The receiver uses the age of each point to fade the rings independently over three seconds. Up to 64 rings are reused. Pings stay outside the saved map, undo history and export canvas.
 
 ### Concurrent editors
 

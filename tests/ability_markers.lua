@@ -74,10 +74,13 @@ return function(World,test,eq)
         c.env.C_Spell={GetSpellTexture=function(id) calls=calls+1 return id end}
         canvas:draw(page,{op="N",kind="a",x=80,y=120})
         local f=canvas.markers[1]
+        eq(f.icon.texture,c.EC.Kit.asset("UI/Adds"))
+        eq(f.icon:GetWidth(),B.sizes.unit)
         canvas:draw(page,{op="N",kind="s",spell=1,x=95,y=105})
         eq(f.icon.texture,1250387)
         eq(f.icon.vertex[2],1)
-        assert(not f.addBacking[1]:IsShown())
+        assert(f.ecHasSpellIcon and f.edge:IsShown())
+        eq(f.icon:GetWidth(),B.sizes.spell-3)
         for x=105,205,10 do canvas:draw(page,{op="N",kind="s",spell=1,x=x,y=105}) end
         eq(calls,1,"moving an unchanged spell looked up its texture again")
         canvas:show(page,{op="N",kind="s",spell=2,x=409,y=155},true,2)

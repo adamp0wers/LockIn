@@ -5,6 +5,7 @@ local E={}
 EC.Emotes=E
 
 local LIFE,SIZE,LANES=3.1,40,20
+local PING_LIFE,PING_LIMIT=3,64
 local icons={}
 for i=1,10 do icons[i]=K.asset(string.format("UI/Emote%02d",i)) end
 
@@ -40,7 +41,7 @@ local function create(win)
     K.place(layer,map,0,0)
     layer:SetFrameLevel(win.canvas.surface:GetFrameLevel()+6)
     layer:EnableMouse(false)
-    local e={layer=layer,choices={},floats={},nextSlot=1,active=0}
+    local e={layer=layer,choices={},floats={},nextSlot=1,active=0,pings={},pingSlot=0,pingCount=0}
     win.emotes=e
 
     local bx,by=w-54,h-54
@@ -115,7 +116,10 @@ function E.close(win)
     dismiss(win,e)
     e.button.ring:Hide()
     e.layer:Hide()
-    if e.ping then e.ping:Hide() end
+    for _,p in ipairs(e.pings) do p.start=nil p:Hide() end
+    e.pingSlot,e.pingCount=0,0
+    local v=win.app.reactions
+    if v and v.pending and not v.pending.index then v.pending=nil end
     for _,f in ipairs(e.floats) do f.start=nil f:Hide() end
     e.active,e.nextSlot,e.session=0,1,nil
 end
@@ -180,34 +184,37 @@ function E.float(win,index,memberName)
     f:Show()
 end
 
--- One click-through pointer. Keep its center still while a gold ring
--- expands three times, then fade it out. The print canvas has no such layer.
+-- A click gets its own pulse and fade clock. Reuse expired slots in order
+-- and bound the frame pool even when the presenter keeps clicking.
 local function pulse(p,now)
     local elapsed=now-p.start
-    if elapsed>=3 then p:Hide() return end
     local t=elapsed%1
     local size=30+60*(1-(1-t)^2)
     p.wave:SetSize(size,size)
     p.wave:SetAlpha((1-t)^1.3)
-    p:SetAlpha(math.min(1,(3-elapsed)*2))
+    p:SetAlpha(math.min(1,(PING_LIFE-elapsed)*2))
 end
 
-function E.ping(win,x,y)
+function E.ping(win,x,y,age)
     local e=E.refresh(win)
     if not e then return end
     local w,h=e.layer:GetWidth(),e.layer:GetHeight()
-    local p=e.ping
+    if not e.pingLayer then
+        local layer=UI.child(e.layer,0,0,w,h)
+        layer:EnableMouse(false)
+        if layer.SetClipsChildren then layer:SetClipsChildren(true) end
+        e.pingLayer=layer
+    end
+    e.pingSlot=e.pingSlot%PING_LIMIT+1
+    local p=e.pings[e.pingSlot]
     if not p then
-        p=UI.child(e.layer,0,0,w,h)
+        p=UI.child(e.pingLayer,0,0,1,1)
         p:EnableMouse(false)
-        if p.SetClipsChildren then p:SetClipsChildren(true) end
-        p.pin=UI.child(p,0,0,1,1)
-        p.pin:EnableMouse(false)
         local function art(key,size,r,g,b,sub)
-            local t=p.pin:CreateTexture(nil,"ARTWORK",nil,sub)
+            local t=p:CreateTexture(nil,"ARTWORK",nil,sub)
             t:SetTexture(K.asset("UI/"..key))
             t:SetSize(size,size)
-            t:SetPoint("CENTER",p.pin,"CENTER",0,0)
+            t:SetPoint("CENTER",p,"CENTER",0,0)
             t:SetVertexColor(r,g,b)
             return t
         end
@@ -216,11 +223,13 @@ function E.ping(win,x,y)
         art("Selection",29,1,.95,.58,2)
         art("UnitDot",16,.16,.08,.02,3)
         art("UnitDot",13,1,.94,.57,4)
-        e.ping=p
+        e.pings[e.pingSlot]=p
     end
-    p.start=GetTime()
-    K.place(p.pin,p,x*w/EC.Board.W-.5,y*h/EC.Board.H-.5)
-    pulse(p,p.start)
+    if not p.start then e.pingCount=e.pingCount+1 end
+    local now=GetTime()
+    p.start=now-(age or 0)
+    K.place(p,e.pingLayer,x*w/EC.Board.W-.5,y*h/EC.Board.H-.5)
+    pulse(p,now)
     p:Show()
 end
 
@@ -239,7 +248,18 @@ function E.tick(win,now)
         dismiss(win,e)
     end
     if e.cooling then cooldown(win,e) end
-    if e.ping and e.ping:IsShown() then pulse(e.ping,now) end
+    if e.pingCount>0 then
+        for _,p in ipairs(e.pings) do
+            if p.start then
+                if now-p.start>=PING_LIFE then
+                    p.start=nil
+                    p:Hide()
+                    e.pingCount=e.pingCount-1
+                else pulse(p,now) end
+            end
+        end
+        if e.pingCount==0 then e.pingSlot=0 end
+    end
     if e.active==0 then return end
     for _,f in ipairs(e.floats) do
         if f.start then

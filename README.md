@@ -1,4 +1,4 @@
-# <img src="dist/LockIn-400.png" width="40" height="40" alt=""> Lock In! 1.0
+# <img src="dist/LockIn-400.png" width="40" height="40" alt=""> Lock In! 1.0.1
 
 Before a pull, the raid leader can share a Hyjal Summit map, show assignments and check who has the map open and who answered Ready. Each participant needs the addon.
 
@@ -6,13 +6,13 @@ Before a pull, the raid leader can share a Hyjal Summit map, show assignments an
 
 ## Install
 
-[Download Lock In! 1.0.0 on CurseForge](https://www.curseforge.com/wow/addons/lock-in/files/10748177) · [All CurseForge files](https://www.curseforge.com/wow/addons/lock-in/files)
+[Download Lock In! on CurseForge](https://www.curseforge.com/wow/addons/lock-in/files) · [Changes in 1.0.1](docs/curseforge/CHANGELOG.md)
 
 1. Close WoW. If you used **Encounter Coordinator**, follow the upgrade steps below before logging in.
-2. Extract `LockIn-1.0.0-Forever.zip` into your Forever client's `Interface\AddOns` directory. From a source checkout, copy just the [LockIn folder](LockIn). The file path should end in `_forever_\Interface\AddOns\LockIn\LockIn.toc`. See [Forever’s install guide](https://foreverbase.org/en/addons/install/).
+2. Extract `LockIn-1.0.1-Forever.zip` into your Forever client's `Interface\AddOns` directory. From a source checkout, copy just the [LockIn folder](LockIn). The file path should end in `_forever_\Interface\AddOns\LockIn\LockIn.toc`. See [Forever’s install guide](https://foreverbase.org/en/addons/install/).
 3. Enable **Lock In!** at character selection. Click the minimap button or enter `/lockin` to open the board. The commands `/ec` and `/ecoord` still work.
 
-Use 1.0.0 on every client for all features. This build targets Forever 1.60.1 (interface 16001) and keeps the 0.5.0 live message format. Clients on 0.4.x or earlier need to update to join.
+Use **1.0.1 on every client** for marker sizes, danger paint and rapid pings. This build targets Forever 1.60.1 (interface 16001). Older 0.5.x and 1.0.0 clients can join, but they miss newer details and can lose them when saving a plan.
 
 ### Upgrading from Encounter Coordinator
 
@@ -45,7 +45,7 @@ Click the boss name to open Gallery. List puts each encounter on one line. Spotl
 ## Run a briefing
 
 1. Click the boss name, or use the adjacent arrows to move between encounters. A new plan starts with one **Phase 1**. Select **+ Phase** to add a named layout or use **Copy to next phase** to begin with the current placements.
-2. Place markers and draw movement privately. Use **Abilities** to preview where an attack lands. **Notes** holds the opening positioning advice and your private assignments. Put shared text on the map with **Label**. The [raid reference](docs/RAID-TERMS.md) covers all 13 encounters.
+2. Place markers and draw movement privately. Use **Abilities** to preview where an attack lands. **Private notes**, to the right of **Loot**, shows positioning advice and personal reminders for this boss. Only you can see what you write. Lock In! saves it on this character and leaves it out of live updates and copied maps. Use **Label** to put shared text on the map. The [raid reference](docs/RAID-TERMS.md) covers all 13 encounters.
 3. Use **Check versions** while grouped to compare reported versions before sharing. A version marked current matches the newest version reported by this group. Unknown means the addon has no recent answer. It cannot check a public release service.
 4. As party or raid leader, click **Start live** once. The board opens for members who have auto-open enabled, deferred in combat. The click also requests WoW’s native ready check when available. WoW plays the recipient cue. The leader gets the same sound when the game confirms the check. A blocked check leaves the board usable. The `/lockin live` command starts the map without requesting the native check.
 5. The raid leader and any current raid assistants can edit at the same time. Markers move and arrows grow as you draw. The group follows changes to the boss or phase. A change to the same object can conflict. If the addon asks you to retry, use the updated shared board. Members can inspect other maps privately and use **Return to live** to follow the presentation.
@@ -55,7 +55,7 @@ The leader starts and ends sharing. The leader’s current plan is the shared co
 
 ### Find a drop in Briefing
 
-Select **Loot** beside **Notes**. **Boss** lists drops for the current encounter. **Raid** searches all 13 Hyjal bosses without changing the live map. Search by name, item ID, slot, type or token class. Try `leather boots`, `priest token`, `ilvl 75` or `280603`. Use the mouse wheel or the page arrows to browse. Escape in the search box clears the filter and releases the keyboard.
+Select **Loot** between **Quick calls** and **Private notes**. **Boss** lists drops for the current encounter. **Raid** searches all 13 Hyjal bosses without changing the live map. Search by name, item ID, slot, type or token class. Try `leather boots`, `priest token`, `ilvl 75` or `280603`. Use the mouse wheel or the page arrows to browse. Escape in the search box clears the filter and releases the keyboard.
 
 Hover over a row for the game's item tooltip and the recorded count below the table. **Shift-click** anywhere on the row to insert the item link at the cursor in chat. If chat is closed, WoW opens a draft. Press Enter to send or Escape to cancel. If you changed the game's chat-link shortcut, use that modifier instead.
 
@@ -63,7 +63,9 @@ Hover over a row for the game's item tooltip and the recorded count below the ta
 
 ### Pings, audience reactions and leadership
 
-While presenting live, **Alt-click** any spot on the map to point it out. You can also select **Ping map** beside Erase, then click the spot. Right-click or press Escape to cancel before placing it. A gold ring pulses for three seconds for everyone viewing that encounter and phase. The leader can ping once a second. A new ping replaces the previous ring. Pings never move markers or enter saved layouts.
+While presenting live, select **Ping map** once and click as many spots as you like. Each click creates its own gold ring that pulses and fades over three seconds. Right-click the map, press Escape, click **Ping map** again or choose another tool to finish. You can also **Alt-click** repeatedly without switching tools.
+
+Pings appear immediately for the leader. Lock In! groups fast clicks for viewers on the same encounter and phase. Board changes take priority on a busy connection, so older pings may expire before being shared. Pings leave markers, undo history and saved layouts untouched.
 
 Use the [two-player preview](#browser-preview) with `#handoff` to try audience reactions. The person and pencil toggle assistant rank. The adjacent crown passes leadership. The three center buttons change which windows you see.
 
@@ -84,13 +86,13 @@ If the game never confirms a check, or 60 seconds pass after it finishes, the ba
 
 - Start with **Phase 1**. Click the selected phase to rename it. **+ Phase** creates a new page with the opening actor positions. Use up to eight unique phase names of up to 20 characters each. Hover a numbered button to read its full name. **••• → Delete phase** removes the selected phase after confirmation. The last phase cannot be removed.
 - **Save layout** (disk) stores a personal checkpoint for this encounter and phase. Your working plan continues to autosave separately. **Load layout** (folder) restores the checkpoint on the selected phase. Your checkpoint follows a rename. Loading changes the live map if you are editing it.
-- **Copy to next phase** (page with arrow) duplicates the current markers, names, labels and arrows and selects the next phase. It adds a phase when needed. It asks before replacing an existing phase. **Undo** reverses that change. The next phase’s saved checkpoint is preserved.
+- **Copy to next phase** (page with arrow) duplicates the current markers, names, labels, sizes, danger paint and arrows. It selects the next phase and adds one when needed. It asks before replacing an existing phase. **Undo** reverses that change. The next phase’s saved checkpoint is preserved.
 - In **Briefing → Quick calls**, choose **Draft /rw** beside any call or the encounter's raid warning. WoW opens the command in chat. Review it and press Enter to send, or Escape to cancel. If you already have a draft, finish or cancel it first.
 - Beside **Raid warning**, **Edit** changes the warning for this character. Save a blank field to restore the default. **Copy** selects the complete command for Ctrl+C. Warning edits and private notes stay local.
 
 ### Copy a map to Discord
 
-The leader or a solo author can copy a clean image of the current phase. The map includes committed markers, movement arrows, placed abilities, names and labels. The briefing, roster, selections, pings, floating reactions and private notes stay out.
+The leader or a solo author can copy a clean image of the current phase. The map includes committed danger paint, markers, movement arrows, placed abilities, names and labels at their chosen sizes. The brush cursor, resize handles, briefing, roster, selections, pings, floating reactions and private notes stay out.
 
 1. Before combat, click **Copy map** beside **Save layout**. The map stays still while the live session continues.
 2. Press **Win+Shift+S** on Windows. Choose a rectangular snip and drag around the gold border, leaving the instructions outside your selection.
@@ -108,10 +110,17 @@ The diagrams use an approximate scale. Unverified areas use symbols without a me
 
 ### Map controls
 
+With **Move** selected, click an icon to show its gold handles. Drag the diagonal handle outward to enlarge the icon. Drag the side handle on the text to change the font size. For a standalone label, hover over the text to reveal its handle. Drag the body to move the marker or label.
+
+- Hold **Shift** when you start dragging to resize both parts together. Drag a box around a group first to resize several placements in one edit. Hover over the selected marker you want to use as the starting point.
+- Sizes range from 60% to 200% in 10-point steps. Right-click a handle to restore 100%. Press Escape during a drag to cancel it.
+- Choose **Danger** (red exclamation mark) to paint underneath placements. Click once for a spot or drag to cover an area. Overlapping passes keep the same transparency. Right-click in Danger mode to remove the most recent stroke at that spot, even under an icon. Select Move or click Danger again to finish. The limit is 24 strokes per phase, subject to the shared plan size limit.
+- A drag counts as one Undo. Resizing and paint follow the phase into saved layouts and the live presentation. Everyone needs the updated addon to see these edits. The 1.0.0 release can display the underlying markers but drops the extra details when it re-saves a plan.
+
 | Control | Effect |
 | --- | --- |
 | Copy map | [Snip the current map](#copy-a-map-to-discord) with Win+Shift+S. |
-| Ping map | As the live leader, click a spot to highlight it for three seconds. Alt-click works directly with any tool selected. |
+| Ping map | As the live leader, click repeatedly to place three-second rings. Right-click or press Escape to finish. Alt-click works with any tool selected. |
 | Tank, Healer, DPS | Place numbered role markers. Older melee and ranged markers migrate to DPS while retaining locations and links. |
 | Move → double-click an icon | Edit the name directly under the icon, up to 20 characters. Enter or clicking away saves. Escape cancels and an empty name restores the default. A name changes the caption only. |
 | Boss portrait | Place a named actor. Long captions shorten under the marker. Hover over its palette portrait for the full name. |
@@ -123,7 +132,7 @@ The diagrams use an approximate scale. Unverified areas use symbols without a me
 | Undo and Redo | Restore or repeat a local edit, including Clear and Reset. Changes are sent while live. |
 | ••• → Clear map | Empty just the active phase. |
 | ••• → Reset map | Restore that phase’s original boss placements. Appears only when the map differs. |
-| Briefing | Review Abilities, Roles, Quick calls, Notes and Loot beside the map. |
+| Briefing | Review Abilities, Roles, Quick calls, Loot and Private notes beside the map. |
 
 The window border has a gold edge between dark outlines. It surrounds the map and standalone settings. It scales with the window and stays outside the drawing area.
 
@@ -175,7 +184,7 @@ The local tests cover Lua 5.1, simulated group messaging and the browser. Actual
 9. Close the member’s board during a live presentation. Check for a pulsing minimap button, click it to return, and confirm that the ready answer stays the same. Let another check expire unanswered with the board open.
 10. In Briefing, search Loot for `token` across the raid. Check the game’s tooltip on a first hover and while paging. Shift-click a drop with chat closed, then Shift-click another with the cursor inside an existing draft. Check for one link per click and press Escape to discard the draft. Confirm the leader’s boss and phase remain unchanged.
 11. As leader, click **Copy map**, press Win+Shift+S and snip the marked map. Verify the image in a paste preview, then cancel the post. Check both Done and Escape keep the presentation live.
-12. As leader, Alt-click a marker with Erase selected. Look for a three-second gold ring in the same place on each client. Verify the marker stays put. Try **Ping map** and then Escape. Check that the board stays open.
+12. As leader, Alt-click a marker with Erase selected. Verify it stays put. Select **Ping map** once and click a trail of spots quickly. On both clients, look for several gold rings at once, each fading in turn after three seconds. Press Escape and check that the board stays open with Erase selected.
 13. In **Quick calls**, click **Draft /rw** beside a call. Check the text, try a second call with the first draft still open, then cancel with Escape. Repeat with the edited raid warning. No message should be sent.
 
 ## Review loot before packaging
@@ -239,6 +248,7 @@ node tests/preview.cjs
 node tests/ability_hover.cjs
 node tests/transfer_preview.cjs
 node tests/markers_preview.cjs
+node tests/board_tools.cjs
 node tests/preview_shell.cjs
 node tests/picker_preview.cjs
 node tests/loot_preview.cjs
